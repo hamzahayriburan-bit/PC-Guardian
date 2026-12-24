@@ -1,0 +1,29 @@
+{
+    "app_name": "PC Guardian",
+    "version": "1.6.0",
+    "daily_limit_minutes": 180,
+    "game_limit_minutes": 120,
+    "idle_limit_seconds": 300,
+    "warning_minutes": [
+        15,
+        5
+    ],
+    "games": {
+        "RobloxPlayerBeta.exe": "Roblox",
+        "RobloxPlayer.exe": "Roblox",
+        "Windows10Universal.exe": "Roblox",
+        "RobloxPlayerBeta-Win64-Shipping.exe": "Roblox",
+        "cs2.exe": "Counter-Strike 2",
+        "re3.exe": "Resident Evil 3",
+        "VALORANT-Win64-Shipping.exe": "VALORANT",
+        "FortniteClient-Win64-Shipping.exe": "Fortnite",
+        "Minecraft.Windows.exe": "Minecraft",
+        "League of Legends.exe": "League of Legends",
+        "GTA5.exe": "Grand Theft Auto V",
+        "GTA5_Enhanced.exe": "Grand Theft Auto V",
+        "RocketLeague.exe": "Rocket League",
+        "Overwatch.exe": "Overwatch 2"
+    },
+    "theme": "dark",
+    "start_with_windows": false
+}

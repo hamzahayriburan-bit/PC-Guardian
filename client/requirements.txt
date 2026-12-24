@@ -1,0 +1,7 @@
+customtkinter==5.2.2
+psutil==7.2.2
+cryptography==51.0.1
+pyOpenSSL==26.5.1
+pystray==0.19.5
+pillow==13.0.0
+pywin32==312

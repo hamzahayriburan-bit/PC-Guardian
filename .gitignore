@@ -1,0 +1,31 @@
+# Local Python environments and caches
+.venv/
+.runtime/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+# Build artifacts
+build/
+dist/
+release[0-9]*/
+debug[0-9]*/
+*.spec
+*.exe
+*.zip
+# Runtime state and secrets
+*.pem
+*.key
+*.pfx
+.env*
+*.log
+*.tmp
+*.broken
+*.json
+!client/config.json
+# Local editors
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
