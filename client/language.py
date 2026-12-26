@@ -30,5 +30,7 @@ def button(header):
                 "Türkçe seçildi. Sistem tepsisinden tamamen çıkıp PC Guardian’ı yeniden açın."), parent=header)
         except OSError as exc:
             messagebox.showerror("PC Guardian", str(exc), parent=header)
-    ctk.CTkButton(header, text=tr("EN","TR"), command=choose, width=42, height=31,
-                  corner_radius=15, fg_color="#253958").pack(side="right", padx=(0,8))
+    btn = ctk.CTkButton(header, text=tr("EN","TR"), command=choose, width=42, height=31,
+                  corner_radius=15, fg_color="#253958")
+    btn.pack(side="right", padx=(0,8))
+    return btn

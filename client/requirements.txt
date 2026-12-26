@@ -5,3 +5,4 @@ pyOpenSSL==26.5.1
 pystray==0.19.5
 pillow==13.0.0
 pywin32==312
+pywebview==6.2.1

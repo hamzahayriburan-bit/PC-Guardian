@@ -12,7 +12,16 @@
 
 ![PC Guardian showing 2 hours 8 minutes of normal use left while a game is running](docs/screenshots/client.png)
 
-## What's new in 1.8.1
+## What's new in 2.0.0
+
+- The Windows app now renders the two Google Stitch designs with local HTML, CSS and JavaScript. Snow, click sparkles and animated dials run in WebView2. Toggle the snowflake to stop snowfall.
+- The new sign-in screen supports local discovery, saved devices and manual pairing. Usage history combines daily totals and connection events.
+- Choose everyday or gaming time in the request window, select a preset or enter up to 1,440 minutes, and add a short note. The administrator can answer from the dashboard or the tray notification.
+- The Windows builds include local fonts and styles. Use 64-bit Windows with Microsoft Edge WebView2 Runtime installed. The native interface remains available as a fallback if WebView2 cannot load.
+
+![Administrator sign-in screen](docs/screenshots/login.png)
+
+## Changes in 1.8.1
 
 - **One window per role.** Opening the client or administrator panel again restores its existing window, even from the tray. Each Windows session can run one client and one panel together. Exit older versions once when upgrading.
 
@@ -32,7 +41,7 @@
 
 ![Administrator panel with the date, 15-minute deduction, pending request and daily limit controls](docs/screenshots/admin.png)
 
-Both screenshots show the application running with sample data.
+The screenshots show the application running with sample data.
 
 **Example** — With 90 minutes remaining, deducting 30 leaves 60. Adding 15 brings the balance to 75. Tomorrow starts at the configured daily limit. If a deduction exhausts today's time, the usual expiration behavior applies.
 
@@ -86,10 +95,10 @@ Run the administrator panel from the same directory on the second PC after setti
 
 ## Development and AI disclosure
 
-I defined the requirements, chose the workflows, tested the application on Windows and reported issues, including missed Roblox detection and idle recovery. I used **OpenAI Codex** to generate the implementation, automated tests, packaging scripts and documentation. I directed the iterations and evaluated the results. This is an AI-assisted learning project, and I am still building my understanding of the code.
+I created the 2.0 dashboard designs with Google Stitch and used Codex to integrate them into the application. I defined the requirements, chose the workflows, tested the application on Windows and reported issues, including missed Roblox detection and idle recovery. I used **OpenAI Codex** to generate the implementation, automated tests, packaging scripts and documentation. I directed the iterations and evaluated the results. This is an AI-assisted learning project, and I am still building my understanding of the code.
 
 One example of that process was the game detector. My first tests showed that a short list of executable names missed Roblox. The revised detector recognizes additional names and uses visible game windows in Steam and Xbox installation folders as a fallback. The automatic close feature uses a narrower list because guessing wrong there could interrupt unrelated work.
 
 ## License
 
-PC Guardian is available under the [MIT License](LICENSE).
+PC Guardian is available under the [MIT License](LICENSE). Bundled fonts and Material Symbols retain their [upstream licenses](client/stitch/fonts).

@@ -46,6 +46,11 @@ def connect_device(app, interactive=False):
         if interactive:
             ips = [ip for ip in socket.gethostbyname_ex(socket.gethostname())[2]
                    if remote.local(ip) and not ip.startswith("127.")]
+            view = getattr(app, "desktop", None)
+            if view and view.visible:
+                import json
+                view.core.PostWebMessageAsJson(json.dumps(dict(pairing=app.server.auth["code"], ips=ips)))
+                return
             simpledialog.askstring(tr("Yönetici paneli için bağlantı bilgileri", 'Connection details for the admin panel'),
                 tr("Yerel IP    ", 'Local IP    ') + (", ".join(ips) or tr("Ağ bağlantısını kontrol edin", 'Check your network connection')) +
                 tr("\nYönetici ekranındaki cihaz koduyla karşılaştırın.", '\nCompare with the device code on the admin screen.'),
@@ -70,8 +75,8 @@ class Admin:
         header = ctk.CTkFrame(self.root,fg_color="transparent")
         header.pack(fill="x",padx=24,pady=(16,0))
         brand(header,"PC Guardian")
-        language.button(header)
-        updates.button(header)
+        self.language_button = language.button(header)
+        self.update_button = updates.button(header)
         label(header,tr("YÖNETİCİ", 'ADMIN'),13,LILAC,True).pack(side="right")
         self.requests = approvals.Requests(self)
         self.monitor = None
@@ -192,7 +197,8 @@ class Admin:
         self.busy = False
         self.pending = None
         self.root.minsize(470,610)
-        self.root.geometry("590x650")
+        if not getattr(self, "desktop", None):
+            self.root.geometry("590x650")
         self.panel.configure(fg_color=PANEL)
         self.label(tr("Cihaza bağlan", 'Connect a device'), 23)
         self.label(tr("Aynı ağdaki bilgisayarı seç veya bilgilerini gir.", 'Choose a computer on your network or enter its details.'), 13, MUTED)
@@ -285,7 +291,8 @@ class Admin:
         self.generation += 1
         self.clear()
         self.root.minsize(865,615)
-        self.root.geometry("970x670")
+        if not getattr(self, "desktop", None):
+            self.root.geometry("970x670")
         self.panel.configure(fg_color=BG)
         top = ctk.CTkFrame(self.panel,fg_color="transparent")
         top.pack(fill="x",pady=(0,10))

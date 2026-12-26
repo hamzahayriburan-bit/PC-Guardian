@@ -144,8 +144,8 @@ class GuardianInterface:
         self.exit = ctk.CTkButton(header,text=tr("Çıkış", 'Exit'),width=66,height=32,fg_color="#202C41")
         self.exit.pack(side="right",padx=(12,0))
         self.badge.pack(side="right")
-        language.button(header)
-        updates.button(header)
+        self.language_button = language.button(header)
+        self.update_button = updates.button(header)
         body = ctk.CTkFrame(root,fg_color="transparent")
         body.pack(fill="both",expand=True,padx=30)
         body.grid_columnconfigure((0,1),weight=1,uniform="dial")
@@ -185,7 +185,7 @@ class GuardianInterface:
 
     def animate(self):
         age = time.monotonic()-self.start
-        if self.root.state() in ('withdrawn', 'iconic'):
+        if getattr(self, "covered", False) or self.root.state() in ('withdrawn', 'iconic'):
             self.root.after(350, self.animate)
             return
         moving = self.normal.draw(age) | self.games.draw(age)

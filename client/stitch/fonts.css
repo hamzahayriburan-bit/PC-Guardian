@@ -1,0 +1,16 @@
+@font-face{font-family:"Space Mono";font-weight:400;src:url(fonts/space-mono-latin-400-normal.woff2);}
+@font-face{font-family:"Space Mono";font-weight:400;src:url(fonts/space-mono-latin-ext-400-normal.woff2);unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:"Space Mono";font-weight:700;src:url(fonts/space-mono-latin-700-normal.woff2);}
+@font-face{font-family:"Space Mono";font-weight:700;src:url(fonts/space-mono-latin-ext-700-normal.woff2);unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:"Space Grotesk";font-weight:600;src:url(fonts/space-grotesk-latin-600-normal.woff2);}
+@font-face{font-family:"Space Grotesk";font-weight:600;src:url(fonts/space-grotesk-latin-ext-600-normal.woff2);unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:"Space Grotesk";font-weight:700;src:url(fonts/space-grotesk-latin-700-normal.woff2);}
+@font-face{font-family:"Space Grotesk";font-weight:700;src:url(fonts/space-grotesk-latin-ext-700-normal.woff2);unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:"Ubuntu";font-weight:400;src:url(fonts/ubuntu-latin-400-normal.woff2);}
+@font-face{font-family:"Ubuntu";font-weight:400;src:url(fonts/ubuntu-latin-ext-400-normal.woff2);unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:"Ubuntu";font-weight:500;src:url(fonts/ubuntu-latin-500-normal.woff2);}
+@font-face{font-family:"Ubuntu";font-weight:500;src:url(fonts/ubuntu-latin-ext-500-normal.woff2);unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:"Ubuntu";font-weight:700;src:url(fonts/ubuntu-latin-700-normal.woff2);}
+@font-face{font-family:"Ubuntu";font-weight:700;src:url(fonts/ubuntu-latin-ext-700-normal.woff2);unicode-range:U+0100-024F,U+1E00-1EFF;}
+@font-face{font-family:"Material Symbols Outlined";font-weight:400;src:url(fonts/material-symbols-outlined.woff2);}
+.material-symbols-outlined{font-family:"Material Symbols Outlined";font-weight:400;font-style:normal;font-feature-settings:"liga";font-size:24px;text-transform:none;letter-spacing:normal}

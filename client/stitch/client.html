@@ -1,0 +1,379 @@
+<!DOCTYPE html><html lang="tr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PC Guardian — İstemci Paneli</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="client.css"><link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="desktop.css">
+<style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes activePulseMint {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(94, 231, 195, 0.45), 0 16px 40px -16px rgba(94, 231, 195, 0.22); }
+      50% { box-shadow: 0 0 0 1px rgba(94, 231, 195, 0.85), 0 18px 46px -12px rgba(94, 231, 195, 0.36); }
+    }
+    @keyframes activePulseLilac {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(183, 161, 255, 0.45), 0 16px 40px -16px rgba(183, 161, 255, 0.24); }
+      50% { box-shadow: 0 0 0 1px rgba(183, 161, 255, 0.88), 0 18px 46px -12px rgba(183, 161, 255, 0.4); }
+    }
+    @keyframes statusDotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.65; }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-pulse-mint { animation: activePulseMint 2.8s ease-in-out infinite; }
+    .card-pulse-lilac { animation: activePulseLilac 2.8s ease-in-out infinite; }
+    .dot-pulse { animation: statusDotPulse 2s ease-in-out infinite; }
+    .enter-stagger-1 { animation: fadeSlideUp 380ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .enter-stagger-2 { animation: fadeSlideUp 440ms cubic-bezier(0.2, 0, 0, 1) 70ms both; }
+    .enter-stagger-3 { animation: fadeSlideUp 480ms cubic-bezier(0.2, 0, 0, 1) 130ms both; }
+
+    .dial-arc {
+      transition: stroke-dashoffset 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dial-knob {
+      transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform-box: view-box;
+      transform-origin: 130px 130px;
+    }
+    .dial-sec-ring {
+      transition: stroke-dashoffset 350ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .gauge-glow-mint {
+      filter: drop-shadow(0 0 8px rgba(94, 231, 195, 0.32));
+    }
+    .gauge-glow-lilac {
+      filter: drop-shadow(0 0 8px rgba(183, 161, 255, 0.36));
+    }
+
+    dialog::backdrop {
+      background: rgba(8, 15, 29, 0.78);
+      backdrop-filter: blur(6px);
+    }
+    dialog[open] {
+      animation: fadeSlideUp 220ms cubic-bezier(0.2, 0, 0, 1) both;
+      overflow: hidden;
+    }
+    dialog > *:not(.dialog-snow-canvas) {
+      position: relative;
+      z-index: 10;
+    }
+
+    @keyframes orbitClockwise {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    .ambient-orbit {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 145vmax;
+      height: 145vmax;
+      transform: translate(-50%, -50%) rotate(0deg);
+      animation: orbitClockwise 24s linear infinite;
+      background: conic-gradient(
+        from 0deg at 50% 50%,
+        rgba(94, 231, 195, 0) 0deg,
+        rgba(94, 231, 195, 0.14) 38deg,
+        rgba(183, 161, 255, 0.16) 92deg,
+        rgba(183, 161, 255, 0) 155deg,
+        rgba(94, 231, 195, 0) 210deg,
+        rgba(94, 231, 195, 0.11) 265deg,
+        rgba(183, 161, 255, 0) 325deg,
+        rgba(94, 231, 195, 0) 360deg
+      );
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 18%, black 52%, transparent 74%);
+      mask-image: radial-gradient(circle at 50% 50%, transparent 18%, black 52%, transparent 74%);
+      filter: blur(72px);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card-pulse-mint, .card-pulse-lilac, .dot-pulse,
+      .enter-stagger-1, .enter-stagger-2, .enter-stagger-3,
+      .ambient-orbit { animation: none; }
+      .dial-arc, .dial-knob, .dial-sec-ring { transition: none; }
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <!-- Clockwise Motion-Blurred Ambient Orbit -->
+  <div class="ambient-orbit z-0" aria-hidden="true"></div>
+  <!-- Winter Snowfall & Click Sparkle Canvas Layers -->
+  <canvas id="snow-canvas" class="fixed inset-0 pointer-events-none z-0" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" class="fixed inset-0 pointer-events-none z-50" aria-hidden="true"></canvas>
+
+  <div id="shell" class="relative z-10 min-h-screen flex flex-col justify-between max-w-5xl mx-auto px-page-margin pt-gutter-lg pb-6 gap-gutter-lg" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- Top Application Header -->
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md enter-stagger-1">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-10 h-10 rounded bg-primary-container border border-outline flex items-center justify-center">
+          <svg width="24" height="26" viewBox="0 0 38 42" fill="none" aria-hidden="true">
+            <polygon points="19,3 35,9 34,24 29,32 19,39 9,32 4,24 3,9" stroke="#5EE7C3" stroke-width="2.4" fill="#123D3B"></polygon>
+            <polyline points="11,20 17,26 27,14" stroke="#5EE7C3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-gutter-sm">
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">PC Guardian</h1>
+          <span class="font-mono text-label-md text-on-surface-variant bg-surface-container px-2.5 py-0.5 rounded-full border border-outline" data-design-text-token="label-md">v2.0.0</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <!-- Snow Effect Toggle -->
+        <button id="btn-snow" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" aria-pressed="true" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded bg-primary-container text-on-primary-container border border-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">ac_unit</span>
+          <span data-i18n="snow" data-design-text-token="label-md">Kar</span>
+        </button>
+
+        <!-- Updates Button -->
+        <button id="btn-updates" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-3.5 py-2 rounded bg-surface-container-high text-on-surface border border-outline font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">system_update_alt</span>
+          <span data-i18n="updates" data-design-text-token="label-md">Güncellemeler</span>
+        </button>
+
+        <!-- Language Switch -->
+        <button id="btn-lang" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-3 py-2 rounded bg-surface-container-high text-on-surface border border-outline font-mono text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span id="lang-label" data-design-text-token="label-md">TR</span>
+        </button>
+
+        <!-- Live Status Pill -->
+        <span id="header-status-badge" data-component-id="badge-status-gaming" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-sm px-3.5 py-2 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md transition-colors duration-state-change ease-state-change">
+          <span id="header-status-dot" class="w-2 h-2 rounded-full bg-secondary dot-pulse" aria-hidden="true"></span>
+          <span id="header-status-text" data-design-text-token="label-md">Oyun modu</span>
+        </span>
+
+        <!-- Exit Button -->
+        <button id="btn-exit" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-3.5 py-2 rounded bg-surface-container text-on-surface-variant border border-outline font-label text-label-md transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-container-high active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span data-i18n="exit" data-design-text-token="label-md">Çıkış</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dual Budget Dials -->
+    <main class="flex-1 flex flex-col justify-center gap-gutter-md enter-stagger-2">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+
+        <!-- Everyday Use Dial Card -->
+        <article id="card-everyday" role="button" tabindex="0" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-pressed="false" class="bg-surface-container-low border border-outline rounded-xl p-gutter-lg flex flex-col items-center justify-between gap-gutter-md cursor-pointer transition-colors duration-state-change ease-state-change hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <header class="w-full flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-primary text-headline-md" aria-hidden="true">desktop_windows</span>
+              <h2 class="font-headline text-headline-md text-primary" data-i18n="everydayTitle" data-design-text-token="headline-md">Normal kullanım</h2>
+            </div>
+            <span id="everyday-pct-badge" class="font-mono text-label-md text-on-primary-container bg-primary-container px-3 py-1 rounded-full tabular-nums" data-design-text-token="label-md">%72 kaldı</span>
+          </header>
+
+          <!-- Radial Gauge SVG -->
+          <div class="relative w-full max-w-xs aspect-square flex items-center justify-center">
+            <svg viewBox="0 0 260 260" class="w-full h-full" aria-hidden="true">
+              <defs>
+                <linearGradient id="mintGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#238D9A"></stop>
+                  <stop offset="100%" stop-color="#5EE7C3"></stop>
+                </linearGradient>
+                <radialGradient id="mintAmbient" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#5EE7C3" stop-opacity="0.10"></stop>
+                  <stop offset="75%" stop-color="#5EE7C3" stop-opacity="0"></stop>
+                </radialGradient>
+              </defs>
+              <circle cx="130" cy="130" r="88" fill="url(#mintAmbient)"></circle>
+              <!-- Tick Marks Group -->
+              <g id="everyday-ticks"></g>
+              <!-- Inner 60s Live Sweep Track -->
+              <circle cx="130" cy="130" r="76" fill="none" stroke="#162E3B" stroke-width="2" stroke-dasharray="2 6" opacity="0.7"></circle>
+              <circle id="everyday-sec-ring" class="dial-sec-ring" cx="130" cy="130" r="76" fill="none" stroke="#5EE7C3" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="477.52" stroke-dashoffset="477.52" opacity="0.45" transform="rotate(-90 130 130)"></circle>
+              <!-- Background Track Arc (270 deg from 135 deg to 45 deg) -->
+              <circle cx="130" cy="130" r="96" fill="none" stroke="#162E3B" stroke-width="12" stroke-linecap="round" stroke-dasharray="452.39 603.19" transform="rotate(135 130 130)"></circle>
+              <!-- Active Progress Arc -->
+              <circle id="everyday-arc" class="dial-arc gauge-glow-mint" cx="130" cy="130" r="96" fill="none" stroke="url(#mintGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="452.39 603.19" stroke-dashoffset="126.67" transform="rotate(135 130 130)"></circle>
+              <!-- Indicator Knob -->
+              <g id="everyday-knob" class="dial-knob">
+                <circle cx="130" cy="34" r="9" fill="#5EE7C3"></circle>
+                <circle cx="130" cy="34" r="4.5" fill="#080F1D"></circle>
+                <circle cx="130" cy="34" r="2.2" fill="#F2F6FF"></circle>
+              </g>
+            </svg>
+
+            <!-- Center Digital Readout -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none pt-2">
+              <span class="font-label text-label-md text-on-surface-variant uppercase tracking-wider" data-i18n="timeLeft" data-design-text-token="label-md">KALAN SÜRE</span>
+              <span id="everyday-clock" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface tabular-nums mt-1" data-design-text-token="display-lg">02:08:00</span>
+              <span id="everyday-limit" class="font-mono text-mono-md text-primary mt-1 tabular-nums" data-design-text-token="mono-md">Bugün · 03:00:00</span>
+            </div>
+          </div>
+
+          <footer class="flex flex-col items-center gap-gutter-xs">
+            <span id="everyday-used" class="font-mono text-mono-md text-on-surface bg-primary-container/60 border border-outline px-4 py-1.5 rounded-full tabular-nums" data-design-text-token="mono-md">00:52:00</span>
+            <span class="font-body text-label-md text-on-surface-variant" data-i18n="usedToday" data-design-text-token="label-md">Bugün kullanılan süre</span>
+          </footer>
+        </article>
+
+        <!-- Gaming Dial Card -->
+        <article id="card-gaming" role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" aria-pressed="true" class="bg-gaming-surface border border-secondary rounded-xl p-gutter-lg flex flex-col items-center justify-between gap-gutter-md cursor-pointer transition-colors duration-state-change ease-state-change card-pulse-lilac focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary">
+          <header class="w-full flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-secondary text-headline-md" aria-hidden="true">sports_esports</span>
+              <h2 class="font-headline text-headline-md text-secondary" data-i18n="gamingTitle" data-design-text-token="headline-md">Oyun</h2>
+            </div>
+            <span id="gaming-pct-badge" class="font-mono text-label-md text-on-secondary-container bg-secondary-container px-3 py-1 rounded-full tabular-nums" data-design-text-token="label-md">%82 kaldı</span>
+          </header>
+
+          <!-- Radial Gauge SVG -->
+          <div class="relative w-full max-w-xs aspect-square flex items-center justify-center">
+            <svg viewBox="0 0 260 260" class="w-full h-full" aria-hidden="true">
+              <defs>
+                <linearGradient id="lilacGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#6B58BD"></stop>
+                  <stop offset="100%" stop-color="#B7A1FF"></stop>
+                </linearGradient>
+                <radialGradient id="lilacAmbient" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#B7A1FF" stop-opacity="0.14"></stop>
+                  <stop offset="75%" stop-color="#B7A1FF" stop-opacity="0"></stop>
+                </radialGradient>
+              </defs>
+              <circle cx="130" cy="130" r="88" fill="url(#lilacAmbient)"></circle>
+              <!-- Tick Marks Group -->
+              <g id="gaming-ticks"></g>
+              <!-- Inner 60s Live Sweep Track -->
+              <circle cx="130" cy="130" r="76" fill="none" stroke="#252246" stroke-width="2" stroke-dasharray="2 6" opacity="0.8"></circle>
+              <circle id="gaming-sec-ring" class="dial-sec-ring" cx="130" cy="130" r="76" fill="none" stroke="#B7A1FF" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="477.52" stroke-dashoffset="238.76" opacity="0.65" transform="rotate(-90 130 130)"></circle>
+              <!-- Background Track Arc -->
+              <circle cx="130" cy="130" r="96" fill="none" stroke="#252246" stroke-width="12" stroke-linecap="round" stroke-dasharray="452.39 603.19" transform="rotate(135 130 130)"></circle>
+              <!-- Active Progress Arc -->
+              <circle id="gaming-arc" class="dial-arc gauge-glow-lilac" cx="130" cy="130" r="96" fill="none" stroke="url(#lilacGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="452.39 603.19" stroke-dashoffset="81.43" transform="rotate(135 130 130)"></circle>
+              <!-- Indicator Knob -->
+              <g id="gaming-knob" class="dial-knob">
+                <circle cx="130" cy="34" r="9" fill="#B7A1FF"></circle>
+                <circle cx="130" cy="34" r="4.5" fill="#151933"></circle>
+                <circle cx="130" cy="34" r="2.2" fill="#F2F6FF"></circle>
+              </g>
+            </svg>
+
+            <!-- Center Digital Readout -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none pt-2">
+              <span class="font-label text-label-md text-on-surface-variant uppercase tracking-wider" data-i18n="timeLeft" data-design-text-token="label-md">KALAN SÜRE</span>
+              <span id="gaming-clock" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface tabular-nums mt-1" data-design-text-token="display-lg">01:38:00</span>
+              <span id="gaming-limit" class="font-mono text-mono-md text-secondary mt-1 tabular-nums" data-design-text-token="mono-md">Bugün · 02:00:00</span>
+            </div>
+          </div>
+
+          <footer class="flex flex-col items-center gap-gutter-xs">
+            <span id="gaming-app-pill" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-secondary-container bg-secondary-container px-4 py-1.5 rounded-full border border-outline">
+              <span class="w-2 h-2 rounded-full bg-secondary dot-pulse" aria-hidden="true"></span>
+              <span id="gaming-app-name" data-design-text-token="label-lg">Fortnite</span>
+            </span>
+            <span id="gaming-elapsed" class="font-mono text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">Geçen süre · 00:22:00</span>
+          </footer>
+        </article>
+
+      </div>
+
+      <!-- Status & Interactive Mode Switcher Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm px-2 pt-1 enter-stagger-3">
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <span id="status-line-text" class="font-body text-body-md text-secondary" data-design-text-token="body-md">Oyun modu · Normal kullanım sayacı duraklatıldı</span>
+          <div class="inline-flex items-center bg-surface-container-low border border-outline rounded-full p-1 gap-1" role="group" aria-label="Simülasyon modu">
+            <button type="button" data-sim-mode="everyday" class="sim-mode-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span data-i18n="modeEveryday" data-design-text-token="label-md">Takip aktif</span>
+            </button>
+            <button type="button" data-sim-mode="gaming" class="sim-mode-btn px-2.5 py-1 rounded-full font-label text-label-md bg-secondary-container text-on-secondary-container transition-colors duration-state-change">
+              <span data-i18n="modeGaming" data-design-text-token="label-md">Oyun modu</span>
+            </button>
+            <button type="button" data-sim-mode="idle" class="sim-mode-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+              <span data-i18n="modeIdle" data-design-text-token="label-md">Boşta</span>
+            </button>
+          </div>
+        </div>
+        <span class="font-body text-label-md text-on-surface-variant" data-i18n="resetsMidnight" data-design-text-token="label-md">Her gece 00.00’da yenilenir</span>
+      </div>
+    </main>
+
+    <!-- Footer Controls -->
+    <footer class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline-variant enter-stagger-3">
+      <!-- Startup Toggle -->
+      <label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="inline-flex items-center gap-gutter-sm cursor-pointer select-none">
+        <button id="toggle-startup" type="button" role="switch" aria-checked="true" class="relative inline-flex items-center w-11 h-6 rounded-full bg-primary-container border border-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span id="toggle-startup-thumb" class="inline-block w-4 h-4 rounded-full bg-primary translate-x-6 transition-transform duration-state-change ease-state-change"></span>
+        </button>
+        <span class="font-body text-body-md text-on-surface" data-i18n="startWindows" data-design-text-token="body-md">Windows ile başlat</span>
+      </label>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <button id="btn-remote" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-surface-container-high text-on-surface border border-outline font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">lan</span>
+          <span data-i18n="remoteControl" data-design-text-token="label-lg">Uzaktan yönetim</span>
+        </button>
+
+        <button id="btn-request-time" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">more_time</span>
+          <span data-i18n="requestTime" data-design-text-token="label-lg">Ek süre iste</span>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Toast Feedback Banner -->
+  <div id="toast" role="status" aria-live="polite" hidden class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-surface-container-highest text-on-surface border border-primary px-4 py-2.5 rounded-full flex items-center gap-gutter-sm z-50">
+    <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">check_circle</span>
+    <span id="toast-text" class="font-body text-body-md" data-design-text-token="body-md">Talep gönderildi</span>
+  </div>
+
+  <!-- Request Time Modal -->
+  <dialog id="modal-request" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="modal-request-title" aria-describedby="modal-request-desc" class="bg-surface-container-low text-on-surface border border-outline rounded-xl p-gutter-lg w-full max-w-md">
+    <header class="flex items-start justify-between gap-gutter-md mb-4">
+      <div>
+        <h2 id="modal-request-title" class="font-headline text-headline-md text-on-surface" data-i18n="requestTime" data-design-text-token="headline-md">Ek süre iste</h2>
+        <p id="modal-request-desc" class="font-body text-body-md text-on-surface-variant mt-1" data-i18n="requestDesc" data-design-text-token="body-md">Yöneticiye kategori ve süre seçerek talep gönderin.</p>
+      </div>
+      <button id="close-request-modal" type="button" aria-label="Kapat" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container-high text-on-surface-variant hover:text-on-surface">
+        <span class="material-symbols-outlined text-title-md">close</span>
+      </button>
+    </header>
+
+    <form id="form-request" class="flex flex-col gap-gutter-md">
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" data-req-cat="everyday" class="req-cat-btn px-3 py-2.5 rounded border border-outline bg-surface-container-high text-on-surface font-label text-label-lg transition-colors duration-state-change">
+          <span data-i18n="everydayTitle" data-design-text-token="label-lg">Normal kullanım</span>
+        </button>
+        <button type="button" data-req-cat="gaming" class="req-cat-btn px-3 py-2.5 rounded border border-secondary bg-secondary-container text-on-secondary-container font-label text-label-lg transition-colors duration-state-change">
+          <span data-i18n="gamingTitle" data-design-text-token="label-lg">Oyun</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-gutter-sm">
+        <button type="button" data-req-min="15" class="req-min-btn px-3 py-2 rounded border border-primary bg-primary-container text-on-primary-container font-mono text-mono-md">+15 dk</button>
+        <button type="button" data-req-min="30" class="req-min-btn px-3 py-2 rounded border border-outline bg-surface-container text-on-surface font-mono text-mono-md">+30 dk</button>
+        <button type="button" data-req-min="60" class="req-min-btn px-3 py-2 rounded border border-outline bg-surface-container text-on-surface font-mono text-mono-md">+60 dk</button>
+      </div>
+
+      <input id="req-reason" type="text" placeholder="İsteğe bağlı neden (ör. Maçı tamamlamak için)" class="w-full rounded bg-surface-container-lowest border border-outline text-on-surface placeholder:text-on-surface-variant px-3.5 py-2.5 font-body text-body-md focus:border-primary focus:ring-0">
+
+      <footer class="flex items-center justify-end gap-gutter-sm pt-2">
+        <button id="cancel-request-modal" type="button" class="px-4 py-2 rounded bg-surface-container-high text-on-surface border border-outline font-label text-label-lg">
+          <span data-i18n="cancel" data-design-text-token="label-lg">Vazgeç</span>
+        </button>
+        <button type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg">
+          <span data-i18n="sendRequest" data-design-text-token="label-lg">Talep gönder</span>
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Remote Control Info Modal -->
+
+
+  <script src="desktop.js"></script><script src="client.js"></script></body></html>

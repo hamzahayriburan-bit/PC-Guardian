@@ -30,27 +30,27 @@ class DecisionNotices:
         category, title, detail, accepted, reply = self.current
         win = self.window = ctk.CTkToplevel(self.root)
         win.title(tr("PC Guardian · Ek süre", 'PC Guardian · Extra time'))
-        win.configure(fg_color="#101827")
+        win.configure(fg_color="#080F1D")
         win.protocol("WM_DELETE_WINDOW", self.dismiss)
         win.attributes("-topmost", True)
         x = max(0, win.winfo_screenwidth()-440)
         height = 315 if reply else 202
         y = max(0, win.winfo_screenheight()-height-108)
         win.geometry(f"400x{height}+{x}+{y}")
-        color = "#54E4C1" if accepted else "#FF9C99"
+        color = "#5EE7C3" if accepted else "#FF9C99"
         ctk.CTkLabel(win, text=category, text_color="#B8C5DD",
                      font=("Segoe UI",14,"bold")).pack(pady=(12,0))
         ctk.CTkLabel(win, text=title, text_color=color,
                      font=("Segoe UI",22,"bold")).pack(pady=4)
         ctk.CTkLabel(win, text=detail, font=("Segoe UI",15)).pack(pady=4)
         if reply:
-            self.message = ctk.CTkTextbox(win, height=100, wrap="word", fg_color="#1E293B",
+            self.message = ctk.CTkTextbox(win, height=100, wrap="word", fg_color="#131F32",
                                           font=("Segoe UI",15), text_color="#F1F5FF")
             self.message.pack(fill="x", padx=20, pady=4)
             self.message.insert("1.0", reply)
             self.message.configure(state="disabled")
-        ctk.CTkButton(win, text=tr("Tamam", 'OK'), command=self.dismiss, height=34,
-                      fg_color=color, text_color="#101827", hover_color="#D1DEF3").pack(pady=12)
+        ctk.CTkButton(win, text=tr("Tamam", 'OK'), command=self.dismiss, height=34, corner_radius=14,
+                      fg_color=color, text_color="#080F1D", hover_color="#D1DEF3").pack(pady=12)
         win.lift()
         win.after(20000 if reply else 12000, self.dismiss)
         try:

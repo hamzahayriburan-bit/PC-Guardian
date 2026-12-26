@@ -3,6 +3,9 @@ import json
 import sys
 import logging
 import ctypes
+if __name__=="__main__":
+    ctypes.windll.ole32.CoInitializeEx(None, 2)
+import desktop
 import win32event
 from contextlib import contextmanager
 import tempfile
@@ -339,6 +342,7 @@ def start(wake):
         logging.basicConfig(filename=tracker.DATA_DIR / "errors.log", encoding="utf-8",
                             format="%(asctime)s %(message)s", level=logging.ERROR)
         app = PCGuardian()
+        desktop.attach(app)
         watch_launch(app.root, wake)
         try:
             app.tray = tray.Tray(app, BASE_DIR / "guardian.ico")
@@ -359,12 +363,28 @@ def start(wake):
 
 
 
+def check_desktop(app, admin=False):
+    desktop.attach(app, admin)
+    def wait_for_paint():
+        if app.desktop.visible:
+            app.root.quit()
+        else:
+            app.root.after(80, wait_for_paint)
+    app.root.after(80, wait_for_paint)
+    timeout = app.root.after(12000, app.root.quit)
+    app.root.mainloop()
+    app.root.after_cancel(timeout)
+    if not app.desktop.visible:
+        raise RuntimeError("WebView2 interface did not load")
+
+
 def self_test():
     with tempfile.TemporaryDirectory() as folder:
         tracker.DATA_DIR = Path(folder)
         tracker.DATA_FILE = Path(folder) / "usage.json"
         app = PCGuardian()
         app.root.withdraw()
+        check_desktop(app)
         import pystray
         from PIL import Image
         Image.open(BASE_DIR / "guardian.ico").load()
@@ -403,6 +423,7 @@ if __name__ == "__main__":
         if is_admin:
             admin = panel.Admin()
             admin.root.withdraw()
+            check_desktop(admin, True)
             admin.dashboard()
             admin.root.after(500, admin.root.destroy)
             admin.root.mainloop()
@@ -415,6 +436,7 @@ if __name__ == "__main__":
                 if is_admin:
                     admin = panel.Admin()
                     admin.start_desktop(BASE_DIR / "guardian.ico", "--auto-panel" in sys.argv)
+                    desktop.attach(admin, True)
                     watch_launch(admin.root, wake)
                     admin.root.mainloop()
                 else:

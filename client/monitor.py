@@ -71,7 +71,7 @@ class Monitor:
         popup = self.popup = ctk.CTkToplevel(self.root)
         popup.title(tr("PC Guardian · Bağlantı kesildi", 'PC Guardian · Disconnected'))
         popup.geometry("440x235")
-        popup.configure(fg_color="#151C2B")
+        popup.configure(fg_color="#080F1D")
         popup.attributes("-topmost", True)
         ctk.CTkLabel(popup, text=tr("Bağlantı kesildi", 'Disconnected'), text_color="#FF8493",
                      font=("Segoe UI",22,"bold")).pack(pady=(18,6))
@@ -79,7 +79,7 @@ class Monitor:
                      f"Kalan normal / oyun     {self.left}\nNeden belirlenemedi.")).pack(pady=6)
         duration = ctk.CTkLabel(popup, text="", text_color="#FFC270")
         duration.pack()
-        ctk.CTkButton(popup, text=tr("Tamam", 'OK'), command=popup.destroy).pack(pady=10)
+        ctk.CTkButton(popup, text=tr("Tamam", 'OK'), fg_color="#5EE7C3",text_color="#080F1D",corner_radius=14,command=popup.destroy).pack(pady=10)
         def tick():
             duration.configure(text=tr("Kesinti   ","Offline   ") + clock(time.monotonic()-self.since))
             popup.after(1000, tick)
@@ -96,7 +96,7 @@ class Monitor:
         win.configure(fg_color="#0C101B")
         title = ctk.CTkLabel(win, text="", font=("Segoe UI",18,"bold"))
         title.pack(pady=(18,10))
-        tabs = ctk.CTkTabview(win, fg_color="#151C2B")
+        tabs = ctk.CTkTabview(win, fg_color="#080F1D")
         tabs.pack(fill="both", expand=True, padx=18, pady=(0,18))
         def box(name):
             b = ctk.CTkTextbox(tabs.add(name), font=("Consolas",14), wrap="word", spacing3=6)

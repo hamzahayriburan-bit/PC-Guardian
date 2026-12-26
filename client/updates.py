@@ -194,3 +194,4 @@ def button(header):
     btn.pack(side="right", padx=10)
     if FROZEN and "--self-test" not in sys.argv:
         btn.after(3000, periodic)
+    return btn
