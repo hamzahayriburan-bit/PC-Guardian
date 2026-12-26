@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'link.dart';
+import 'alerts.dart' as alerts;
 
 const mint = Color(0xff65edc7),
     violet = Color(0xffbbabff),
@@ -46,10 +47,53 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
   String error = '';
   bool busy = false, game = false, en = false, active = true, offline = false;
   Timer? timer;
+  StreamSubscription<String>? notifications;
+  bool subscribed = false;
+  Future<void> enableAlerts(bool on) async {
+    if (busy || device == null) return;
+    setState(() => busy = true);
+    try {
+      await alerts.toggleAlerts(device!, on);
+      subscribed = on;
+    } catch (e) {
+      if (mounted) {
+        final message = e is StateError ? e.message : 'FCM / PC Guardian 3.0.1';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${t("Bildirim ayarı kaydedilemedi", "Notification setup failed")} · $message',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   String t(String tr, String eng) => en ? eng : tr;
   @override
   void initState() {
     super.initState();
+    notifications = alerts.outcomes.stream.listen((s) {
+      if (!mounted) return;
+      final note = s == 'ok'
+          ? t('Yanıt gönderildi', 'Decision sent')
+          : s == 'stale'
+          ? t(
+              'Talep zaten yanıtlandı veya değişti',
+              'Already answered or changed',
+            )
+          : t(
+              'İşlem doğrulanamadı. Bağlantıyı ve süreyi kontrol et.',
+              'Check the connection and balance.',
+            );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(note)));
+      if (device != null && !busy) {
+        sync();
+      }
+    });
+    unawaited(alerts.setupAlerts());
     WidgetsBinding.instance.addObserver(this);
     timer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (active && data != null && !busy) {
@@ -70,6 +114,7 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     timer?.cancel();
+    notifications?.cancel();
     for (final c in [ip, pin, password]) {
       c.dispose();
     }
@@ -89,6 +134,10 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
         minutes: minutes,
         reply: reply,
       );
+      if (!mounted) return;
+      if (data == null) {
+        subscribed = await alerts.enabled(device!).catchError((_) => false);
+      }
       if (!mounted) return;
       password.clear();
       data = next;
@@ -195,11 +244,15 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
     title(t('Bilgisayara bağlan', 'Connect to PC')),
     Text(
       t(
-        'Aynı Wi-Fi ağına bağlan. PC Guardian’da Uzaktan yönetim ekranını aç ve oradaki bilgileri gir.',
-        'Join the same Wi-Fi and use the details from Remote management in PC Guardian.',
+        'Evde yerel IP, mobil veride bilgisayarın Tailscale IP adresini kullan. Cihaz kodunu Uzaktan yönetim ekranından al.',
+        'Use the local IP at home or the PC’s Tailscale IP on mobile data. Enter the code from Remote management.',
       ),
     ),
-    field(ip, t('Yerel IP adresi', 'Local IP'), Icons.wifi_rounded),
+    field(
+      ip,
+      t('Yerel IP / Tailscale', 'Local IP / Tailscale'),
+      Icons.wifi_rounded,
+    ),
     field(pin, t('Cihaz kodu', 'Device code'), Icons.fingerprint_rounded),
     field(
       password,
@@ -213,7 +266,10 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
       label: Text(t('Bağlan', 'Connect')),
     ),
     Text(
-      t('Şifre telefona kaydedilmez.', 'Password is not saved to your phone.'),
+      t(
+        'Bildirimleri açarsan giriş bilgileri cihazda güvenli depoya kaydedilir.',
+        'Enabling alerts stores login details in secure storage.',
+      ),
       textAlign: TextAlign.center,
       style: const TextStyle(color: Colors.white60),
     ),
@@ -336,6 +392,20 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
           ),
         ],
       ),
+      card([
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: subscribed,
+          onChanged: busy || offline ? null : enableAlerts,
+          title: Text(t('Ek süre bildirimleri', 'Time requests')),
+          subtitle: Text(
+            t(
+              'Bildirimden yanıt için giriş bilgileri bu telefonda saklanır. Bağlantıyı kesmek bildirimleri kapatmaz.',
+              'Credentials are saved on this phone to answer alerts. Disconnecting keeps alerts enabled.',
+            ),
+          ),
+        ),
+      ]),
       SegmentedButton<bool>(
         showSelectedIcon: false,
         segments: [

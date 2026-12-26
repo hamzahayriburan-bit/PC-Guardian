@@ -1,17 +1,37 @@
 import 'dart:convert';
 
+import 'package:guardian_mobile/alerts.dart' as alerts;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:guardian_mobile/link.dart';
 import 'package:guardian_mobile/main.dart' as app;
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('Notification decisions are restricted to a specific request', () {
+    final m = {'game': 'true', 'id': 'a' * 32, 'minutes': '15'};
+    expect(alerts.decision(m, 'approve')['action'], 'game_approve:${m["id"]}');
+    expect(alerts.decision({...m, 'game': 'false'}, 'reject')['minutes'], 15);
+    expect(() => alerts.decision(m, 'add'), throwsFormatException);
+    expect(
+      () => alerts.decision({...m, 'id': ''}, 'approve'),
+      throwsFormatException,
+    );
+  });
   test('LAN addresses only', () {
-    for (final v in ['10.0.0.1', '172.31.0.5', '192.168.1.2']) {
+    for (final v in [
+      '100.64.0.1',
+      '100.127.255.254',
+      '10.0.0.1',
+      '172.31.0.5',
+      '192.168.1.2',
+    ]) {
       expect(localIP(v), true);
     }
     for (final v in [
       '172.32.0.2',
+      '100.63.255.255',
+      '100.128.0.0',
       '8.8.8.8',
       '::1',
       'localhost',
@@ -90,6 +110,8 @@ class TestPC extends Device {
   String last = '';
   @override
   Future<Data> request({
+    String token = '',
+    String previous = '',
     String action = 'status',
     int minutes = 0,
     String reply = '',

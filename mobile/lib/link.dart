@@ -8,7 +8,8 @@ bool localIP(String value) {
   final ip = InternetAddress.tryParse(value);
   if (ip == null || ip.type != InternetAddressType.IPv4) return false;
   final b = ip.rawAddress;
-  return b[0] == 10 ||
+  return (b[0] == 100 && b[1] >= 64 && b[1] <= 127) ||
+      b[0] == 10 ||
       b[0] == 192 && b[1] == 168 ||
       b[0] == 172 && b[1] >= 16 && b[1] <= 31;
 }
@@ -19,7 +20,15 @@ String fingerprint(X509Certificate cert) =>
 class Device {
   final String host, code, _password;
   Device(this.host, this.code, this._password);
+  Data subscription(String token) => {
+    'ip': host,
+    'code': code,
+    'pw': _password,
+    'token': token,
+  };
   Future<Data> request({
+    String token = '',
+    String previous = '',
     String action = 'status',
     int minutes = 0,
     String reply = '',
@@ -42,12 +51,13 @@ class Device {
       }
       socket.add(
         utf8.encode(
-          '${jsonEncode({'password': _password, 'action': action, 'minutes': minutes, 'reply': reply})}\n',
+          '${jsonEncode({if (token.isNotEmpty) 'token': token, if (previous.isNotEmpty) 'previous': previous, 'password': _password, 'action': action, 'minutes': minutes, 'reply': reply})}\n',
         ),
       );
       await socket.flush().timeout(timeout);
       final result = await readReply(socket).timeout(timeout);
       if (result['error'] != null) throw const HttpException('Rejected');
+      if (token.isNotEmpty && result['registered'] == true) return result;
       if (result['remaining'] is! int ||
           result['game'] is! Data ||
           result['game']['remaining'] is! int ||
