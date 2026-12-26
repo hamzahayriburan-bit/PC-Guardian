@@ -1,0 +1,54 @@
+[hidden]{display:none!important}
+html{background:#080f1d;color-scheme:dark}
+#shell{min-height:100vh;padding-bottom:22px}
+#shell>header{position:relative;z-index:2}
+#shell.login> :not(header):not(#login){display:none!important}
+.login #header-conn-badge{display:none}
+#login,.sheet{background:#121e31;border:1px solid #293951;border-radius:24px;padding:28px;max-width:490px;width:95%;margin:auto;box-shadow:0 20px 80px #0004}
+#login{display:grid;gap:14px;animation:appear .4s ease-out}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}}
+#login h2,.sheet h2{font:700 24px "Space Grotesk";color:#5ee7c3}
+#login :is(input,select),#duration{width:100%;border:1px solid #30435f;background:#080f1d;border-radius:12px;padding:12px;color:#f2f6ff}
+#login input:focus,#login select:focus,#duration:focus{outline:2px solid #5ee7c3}
+#login button,.sheet button,#withdraw{border-radius:12px;background:#26344f;color:white;padding:11px;font-weight:500}
+#login button[type=submit],.sheet button{background:#5ee7c3;color:#00382c}
+#login button:hover,.sheet button:hover{filter:brightness(1.15)}
+#login div{display:flex;gap:10px}#login div>*{flex:1}
+#login small,.sheet p{color:#b7c4da}
+.sheet{max-width:720px;max-height:85vh;overflow:auto}
+.sheet pre{white-space:pre-wrap;font:14px "Space Mono";margin:14px 0;padding:14px;border-radius:14px;background:#080f1d}
+.sheet::backdrop{background:#030812bc;backdrop-filter:blur(5px)}
+#gaming-app-name{max-width:280px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#btn-sim-req{display:none}
+.sim-mode-btn{pointer-events:none}
+#toggle-startup[aria-checked=false]{background:#26334a;border-color:#475a71}
+#toggle-startup[aria-checked=false] #toggle-startup-thumb{transform:translateX(4px);background:#b5c5dc}
+#duration{margin:8px 0}
+#toast{z-index:100;pointer-events:none}
+#shell>footer p{min-height:18px}
+[data-req-cat][aria-pressed=true],[data-req-min][aria-pressed=true]{border-color:#5ee7c3;background:#123d3b;color:#adffeb}
+[data-req-cat][aria-pressed=false],[data-req-min][aria-pressed=false]{background:#19263c;border-color:#293951;color:white}
+button:disabled{opacity:.5;cursor:default}
+@media(max-height:850px){#shell{gap:12px;padding-top:14px;padding-bottom:14px}#shell>main article{padding:16px;gap:12px}#shell .aspect-square{max-width:min(38vh,310px)}}
+@media(min-width:790px) and (max-width:1023px){#shell main.grid,#shell main>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}#shell{padding-inline:18px}#shell>header{gap:8px}}
+
+/* Keep the gradient, but avoid rotating a blurred screen-sized surface. */
+.ambient-orbit{animation:none!important;filter:none!important;will-change:auto!important}
+.card-pulse-mint,.card-pulse-lilac,.dot-pulse{animation:none!important}
+.card-pulse-mint{box-shadow:0 12px 36px -14px #5ee7c344}
+.card-pulse-lilac{box-shadow:0 12px 36px -14px #b7a1ff55}
+
+.quiet *{animation:none!important;transition:none!important}
+
+.snowfield{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.snowfield i{position:absolute;top:-8px;border-radius:50%;will-change:transform}
+@keyframes snowfall{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(18px,50vh,0)}100%{transform:translate3d(0,calc(100vh + 10px),0)}}
+.dial-sec-ring{transition:none!important}
+.steady .dial-arc,.steady .dial-knob{transition:none!important}
+.sheet div{display:flex;gap:10px;margin-top:15px;flex-wrap:wrap}
+.sheet p{margin:12px 0}
+.sheet input[type=password],#reply{width:100%;background:#080f1d;border:1px solid #354662;padding:10px;border-radius:12px;margin:5px 0}
+.sheet #cancel,.sheet #back{background:#26344f;color:white}
+.sheet button:hover{transform:translateY(-1px)}
+button{transition:background-color .16s,transform .16s,opacity .16s}
+#snow-canvas{display:none}

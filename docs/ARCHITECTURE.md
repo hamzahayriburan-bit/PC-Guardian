@@ -1,6 +1,6 @@
 # Architecture
 
-The two applications share one Python codebase. The entry point selects the client or administrator panel at launch.
+The two applications share one Rust and Tauri codebase. The entry point selects the client or administrator panel at launch.
 
 ```mermaid
 flowchart LR
@@ -18,20 +18,18 @@ flowchart LR
 
 | Module | Responsibility |
 | --- | --- |
-| [main.py](../client/main.py) | Coordinates input samples, timer updates, UI state and notifications |
-| [activity.py](../client/activity.py) and [windows.py](../client/windows.py) | Read Windows activity, process and session signals |
-| [tracker.py](../client/tracker.py) | Owns the two budgets, request IDs, daily totals and JSON updates |
-| [game_end.py](../client/game_end.py) | Tracks the grace period and requests a normal close on supported windows |
-| [remote.py](../client/remote.py) and [transport.py](../client/transport.py) | Handle local requests and TLS transport |
-| [discovery.py](../client/discovery.py) | Finds devices and stores paired addresses |
-| [panel.py](../client/panel.py) and [monitor.py](../client/monitor.py) | Present controls, history and connection status |
-| [approvals.py](../client/approvals.py) and [decisions.py](../client/decisions.py) | Display requests and responses on the two desktops |
+| [main.rs](../v3/src-tauri/src/main.rs) | Window lifecycle, commands, tray and notifications |
+| [client.rs](../v3/src-tauri/src/client.rs) and [budget.rs](../v3/src-tauri/src/budget.rs) | Usage records, countdowns, grace periods and requests |
+| [win.rs](../v3/src-tauri/src/win.rs) | Activity, game detection and Windows integration |
+| [net.rs](../v3/src-tauri/src/net.rs) and [admin.rs](../v3/src-tauri/src/admin.rs) | LAN management, TLS and panel state |
+| [update.rs](../v3/src-tauri/src/update.rs) | Signed updates and launch selection |
+| [UI](../v3/ui) | Local WebView2 dashboards and notifications |
 
 ## One update cycle
 
 The client samples activity about twice a second. It charges elapsed monotonic time to the previously active budget and chooses the next state. Gaps longer than five seconds are skipped to avoid charging suspend time. The client’s local date governs resets. The tracker stores deductions in seconds separately from consumed time. A new date clears one-day adjustments, pending requests and the game grace deadline while retaining the configured daily limits.
 
-A background server passes authenticated commands to the UI thread through a queue. The UI thread applies changes alongside timer updates. Each record is written to a temporary file and replaced. The two files are independent. A request has its own ID so that an outdated response cannot approve a replacement request.
+A background server passes authenticated commands to the state loop through a queue. The state loop applies changes alongside timer updates. Each record is written to a temporary file and replaced. The two files are independent. A request has its own ID so that an outdated response cannot approve a replacement request.
 
 ## Trust and storage
 

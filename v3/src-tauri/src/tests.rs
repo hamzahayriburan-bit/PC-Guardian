@@ -1,0 +1,176 @@
+use super::*;
+fn folder() -> PathBuf {
+    let p = std::env::temp_dir().join(uuid::Uuid::new_v4().simple().to_string());
+    fs::create_dir_all(&p).unwrap();
+    p
+}
+#[test]
+fn compatible_records() -> Result<()> {
+    let dir = folder();
+    write(&dir.join("usage.json"),serde_json::to_string(&json!({"date":budget::today(),"used_seconds":14.5,"base":60,"bonus":15.0,"deducted":60,"history":{"2024-01-01":30}}))?.as_bytes())?;
+    let mut b = budget::Book::load(dir.clone())?;
+    assert_eq!(b.b[0].left(), 4426);
+    assert_eq!(
+        b.command(&json!({"action":"status"}))?.0["history"][1][1],
+        30
+    );
+    let original = b.b[0].left();
+    b.command(&json!({"action":"game_add","minutes":30}))?;
+    b.command(&json!({"action":"game_subtract","minutes":10}))?;
+    assert_eq!(b.b[1].left(), 8400);
+    assert_eq!(b.b[0].left(), original);
+    let c = budget::Book::load(dir.clone())?;
+    assert_eq!(c.b[1].left(), 8400);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+#[test]
+fn sleep_idle_and_reset() -> Result<()> {
+    let mut b = budget::Budget {
+        base: 1,
+        ..Default::default()
+    };
+    b.reset("2026-01-01");
+    b.tick(0., true);
+    b.tick(1., false);
+    b.tick(10., true);
+    b.tick(7., true);
+    b.tick(1., true);
+    assert_eq!(b.left(), 58);
+    b.bonus = 1.;
+    b.deducted = 2;
+    b.requested = 10;
+    b.deadline = 12.;
+    b.reset("2026-01-02");
+    assert_eq!(b.left(), 60);
+    assert_eq!(b.history["2026-01-01"], 2);
+    assert_eq!(b.requested, 0);
+    assert_eq!(b.deadline, 0.);
+    Ok(())
+}
+#[test]
+fn request_idempotent() -> Result<()> {
+    let dir = folder();
+    let mut b = budget::Book::load(dir.clone())?;
+    b.ask(1, 20, "son maç")?;
+    let req = json!({"action":format!("game_approve:{}",b.b[1].request_id.clone().unwrap()),"minutes":20,"reply":"tamam"});
+    assert_eq!(b.command(&req)?.1.unwrap()["reply"], "tamam");
+    assert_eq!(b.command(&req)?.0["stale"], true);
+    assert_eq!(b.b[1].left(), 8400);
+    assert_eq!(
+        b.command(&json!({"action":"subtract:2000-01-01","minutes":30}))?
+            .0["day_changed"],
+        true
+    );
+    assert_eq!(b.b[0].left(), 10800);
+    b.ask(0, 12, "ok")?;
+    let reject =
+        json!({"action":format!("reject:{}",b.b[0].request_id.clone().unwrap()),"minutes":12});
+    assert_eq!(b.command(&reject)?.1.unwrap()["accepted"], false);
+    assert_eq!(b.b[0].requested, 0);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+#[test]
+fn lan_tls() -> Result<()> {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let dir = folder();
+    let password = "örnek-deneme-2026";
+    let auth = net::setup(&dir, password)?;
+    let mut login = net::Login {
+        ip: "127.0.0.1".into(),
+        code: txt(&auth, "code").into(),
+        password: password.into(),
+    };
+    let port = net::serve(&dir, auth, 0, |_| {
+        Ok(json!({"remaining":2,"game":{"remaining":3}}))
+    })?;
+    assert_eq!(
+        login.request("status", 0, "", port)?["game"]["remaining"],
+        3
+    );
+    login.password = "wrong".into();
+    assert!(login.request("status", 0, "", port).is_err());
+    login.code = "0".repeat(32);
+    assert!(login.request("status", 0, "", port).is_err());
+    assert!(!net::valid("8.8.8.8", &login.code));
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+#[test]
+fn version_guard() {
+    assert!(update::ver("3.0.1").unwrap() > update::ver("2.99.99").unwrap());
+    assert!(update::ver("../3.0.1").is_err());
+    assert!(update::verify(br#"{"version":"4.0.0","sha256":"00","signature":"ff"}"#).is_err());
+}
+#[test]
+fn compat_fixture() -> Result<()> {
+    let Some(dir) = std::env::var_os("PCG_TEST_DIR").map(PathBuf::from) else {
+        return Ok(());
+    };
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let auth = read(&dir.join("remote.json"));
+    let secret = "compat-password-123";
+    let login = net::Login {
+        ip: "127.0.0.1".into(),
+        code: txt(&auth, "code").into(),
+        password: secret.into(),
+    };
+    let port = std::env::var("PCG_PORT")?.parse()?;
+    assert_eq!(login.request("status", 0, "", port)?["remaining"], 10800);
+    let port = net::serve(&dir, auth, 0, |_| {
+        Ok(json!({"remaining":42,"game":{"remaining":3}}))
+    })?;
+    fs::write(dir.join("port"), port.to_string())?;
+    for _ in 0..150 {
+        if dir.join("done").exists() {
+            return Ok(());
+        }
+        thread::sleep(Duration::from_millis(100))
+    }
+    bail!("missing v2 acknowledgement")
+}
+
+#[test]
+fn signed_update_format() -> Result<()> {
+    let Some(path) = std::env::var_os("GUARDIAN_TEST_MANIFEST") else {
+        return Ok(());
+    };
+    let raw = fs::read(path)?;
+    let (v, _) = update::verify(&raw)?;
+    assert!(update::ver(&v)? < update::ver(update::VERSION)?);
+    let mut altered: Value = serde_json::from_slice(&raw)?;
+    altered["version"] = json!("4.0.0");
+    assert!(update::verify(&serde_json::to_vec(&altered)?).is_err());
+    Ok(())
+}
+#[test]
+fn active_game_clock() {
+    let mut pair = [
+        budget::Budget {
+            base: 180,
+            ..Default::default()
+        },
+        budget::Budget {
+            base: 120,
+            ..Default::default()
+        },
+    ];
+    for _ in 0..4 {
+        pair[0].tick(1., false);
+        pair[1].tick(1., true)
+    }
+    assert_eq!(pair[0].left(), 10800);
+    assert_eq!(pair[1].left(), 7197);
+}
+#[test]
+fn extra_time_after_lower_limit() -> Result<()> {
+    let dir = folder();
+    let mut b = budget::Book::load(dir.clone())?;
+    b.b[0].used_seconds = 6000.;
+    b.command(&json!({"action":"limit","minutes":30}))?;
+    b.command(&json!({"action":"add","minutes":10}))?;
+    assert_eq!(b.b[0].left(), 600);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}

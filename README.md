@@ -1,7 +1,7 @@
 # PC Guardian
 
 [![Latest release](https://img.shields.io/github/v/release/hamzahayriburan-bit/PC-Guardian?color=249c77)](https://github.com/hamzahayriburan-bit/PC-Guardian/releases/latest)
-![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
+![Rust and Tauri](https://img.shields.io/badge/Rust-Tauri_2-3776AB)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![Languages](https://img.shields.io/badge/Languages-TR%20%7C%20EN-7756BF)
 [![MIT license](https://img.shields.io/badge/License-MIT-249c77)](LICENSE)
@@ -12,7 +12,19 @@
 
 ![PC Guardian showing 2 hours 8 minutes of normal use left while a game is running](docs/screenshots/client.png)
 
-## What's new in 2.0.1
+## What's new in 3.0.0
+
+- Both Windows applications now use Rust and Tauri 2 with a local WebView2 interface. The Python implementation remains in `client/` for reference.
+- Snow uses small moving layers. The administrator panel schedules motion with the display refresh cycle and targets 60 updates per second. Effects stop in the tray while tracking and notifications continue.
+- The Updates window offers a restart when a newer signed package is ready. Pairing, history and time budgets carry over from 2.x.
+
+### Upgrade on each PC
+
+With automatic downloads enabled on 2.x, wait for **v3.0.0 ready**, fully exit from the tray and reopen the app. The X button only hides the window. You can upgrade one PC at a time.
+
+For a fresh install or a **3.0.0 preview**, extract the [release ZIP](https://github.com/hamzahayriburan-bit/PC-Guardian/releases/tag/v3.0.0) into a new folder. Exit the old copy first. Start **Yonetici.exe** on the administrator PC and **PC Guardian.exe** on the tracked PC. Keep the DLL and _internal folder beside the executables. The updater skips equal versions.
+
+## Changes in 2.0.1
 
 - **Lower background CPU use.** Minimizing or hiding the panel stops its effect loop and hides the WebView surface. Timers, remote requests and notifications continue.
 - **Gaming priority.** The client pauses continuous animation during games and while Windows is locked. With the dashboard open, snow runs at about 12 frames per second. Click effects run briefly on demand.
@@ -74,20 +86,13 @@ A detected game counts even when minimized. Daily limits persist, while bonus mi
 
 ## Run locally
 
-Use Windows 10 or 11 with a desktop session, Python 3.12 including Tk, and PowerShell. See the [setup guide](docs/SETUP.md) for pairing and packaging.
+Use Windows x64, WebView2 Runtime, stable Rust with the MSVC toolchain, Visual Studio C++ Build Tools and the Windows SDK. The frontend is included. From PowerShell at the repository root run
 
 ```powershell
-Set-Location client
-py -3.12 -m venv .runtime
-.\.runtime\Scripts\python.exe -m pip install -r requirements.txt
-.\.runtime\Scripts\python.exe main.py
+.\v3\Build.ps1
 ```
 
-Run the administrator panel from the same directory on the second PC after setting up its environment.
-
-```powershell
-.\.runtime\Scripts\python.exe main.py --admin
-```
+The script tests both roles and builds the portable ZIP in `v3/`. See the [Windows setup guide](docs/SETUP.md) for pairing.
 
 ## Scope and limitations
 
@@ -107,4 +112,4 @@ One example of that process was the game detector. My first tests showed that a 
 
 ## License
 
-PC Guardian is available under the [MIT License](LICENSE). Bundled fonts and Material Symbols retain their [upstream licenses](client/stitch/fonts).
+PC Guardian is available under the [MIT License](LICENSE). Bundled fonts and Material Symbols retain their [upstream licenses](v3/ui/fonts).

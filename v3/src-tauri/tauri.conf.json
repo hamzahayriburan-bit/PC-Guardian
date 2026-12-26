@@ -1,0 +1,1 @@
+{"productName":"PC Guardian","version":"3.0.0","identifier":"com.pcguardian.desktop","build":{"frontendDist":"../ui"},"app":{"windows":[],"withGlobalTauri":true},"bundle":{"active":false,"icon":["guardian.ico"]}}

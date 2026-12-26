@@ -22,11 +22,11 @@ jobs:
           import hashlib, json, os, re
           from pathlib import Path
           from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-          version = json.loads(Path("client/config.json").read_text())["version"]
+          version = json.loads(Path("v3/src-tauri/config.json").read_text())["version"]
           data = json.loads(Path("feed/latest.json").read_text())
           if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version) or data["version"] != version or os.environ["GITHUB_REF_NAME"] != "v" + version:
               raise ValueError("Release versions differ")
-          key = re.search(r'PUBLIC = bytes.fromhex[(]"([a-f0-9]{64})"[)]', Path("client/updates.py").read_text())[1]
+          key = re.search(r'const KEY: &str = "([a-f0-9]{64})"', Path("v3/src-tauri/src/update.rs").read_text())[1]
           digest = hashlib.sha256(Path(f"feed/PCGuardian-{version}.zip").read_bytes()).hexdigest()
           if data["sha256"] != digest:
               raise ValueError("Package checksum mismatch")
@@ -37,4 +37,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "feed/PCGuardian-${GITHUB_REF_NAME#v}.zip" --verify-tag --generate-notes --title "PC Guardian $GITHUB_REF_NAME"
+          gh release create "$GITHUB_REF_NAME" "feed/PCGuardian-${GITHUB_REF_NAME#v}.zip" --verify-tag --notes-file v3/RELEASE.md --title "PC Guardian $GITHUB_REF_NAME"

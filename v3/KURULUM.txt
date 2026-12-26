@@ -1,0 +1,10 @@
+PC Guardian 3.0.0 • Windows x64
+
+1. ZIP dosyasını kalıcı bir klasöre çıkart. WebView2Loader.dll ve _internal klasörü uygulamaların yanında kalmalı. Windows x64 ve Microsoft Edge WebView2 Runtime gerekir.
+2. Aynı bilgisayardaki eski sürümün tepsi simgesinden tamamen çık. X yalnızca pencereyi gizler. Eski uygulama açıksa ikinci kopya açılmaz.
+3. Yönetici bilgisayarında Yonetici.exe, takip edilen bilgisayarda PC Guardian.exe çalıştır. İki bilgisayarda da aynı anda geçmek gerekmez. İstemci açılır açılmaz süre takibi başlar.
+4. Yönetici panelinde kayıtlı cihazı seçip uygulama şifrenle bağlan. Adres değiştiyse Cihazları ara düğmesini kullan. İlk eşleştirmede kodları karşılaştır.
+5. Bu sürüm 2.x ile aynı Windows kullanıcı kayıtlarını kullanır. Yaptığın süre değişiklikleri gerçektir. Ayrı bir 3.0.0 hesabı oluşturma. Yerel 3.0.0 deneme paketini kullandıysan son sürümü bu ZIP içinden aç.
+6. 3.0.0'ı kalıcı kullanmak istersen her bilgisayarda yeni sürümün başlangıç anahtarını kapatıp aç. Yönetici otomatik girişi şifreyi Windows Kimlik Bilgisi Yöneticisi'ne kaydeder.
+7. Güncellemeler bölümünde ileride daha yeni bir sürüm hazır olduğunda Yeniden başlat düğmesi çıkar.
+8. Kar düğmesi kar efektini kapatır. Sistem tepsisindeyken görsel efektler durur, takip ve bildirimler çalışır.

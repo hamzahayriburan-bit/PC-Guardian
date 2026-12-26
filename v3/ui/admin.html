@@ -1,0 +1,357 @@
+<!DOCTYPE html><html lang="tr" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PC Guardian — Yönetici Paneli</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">
+<link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="desktop.css">
+<style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    /* Radial Dial SVG Transitions */
+    .dial-arc {
+      transition: stroke-dashoffset 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dial-knob {
+      transform-box: view-box;
+      transform-origin: 130px 130px;
+      transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dial-sec-ring {
+      transition: stroke-dashoffset 320ms linear, opacity 280ms ease;
+    }
+    .gauge-glow-mint {
+      filter: drop-shadow(0 0 10px rgba(94, 231, 195, 0.38));
+    }
+    .gauge-glow-lilac {
+      filter: drop-shadow(0 0 10px rgba(183, 161, 255, 0.42));
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+    .dot-pulse { animation: pulseDot 1.8s ease-in-out infinite; }
+
+    @keyframes enterUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .enter-stagger-1 { animation: enterUp 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .enter-stagger-2 { animation: enterUp 480ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both; }
+    .enter-stagger-3 { animation: enterUp 520ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both; }
+
+    dialog::backdrop {
+      background: rgba(8, 15, 29, 0.78);
+      backdrop-filter: blur(6px);
+    }
+    dialog[open] {
+      overflow: hidden;
+    }
+    dialog > *:not(.dialog-snow-canvas) {
+      position: relative;
+      z-index: 10;
+    }
+
+    @keyframes orbitClockwise {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+    .ambient-orbit {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 145vmax;
+      height: 145vmax;
+      transform: translate(-50%, -50%) rotate(0deg);
+      animation: orbitClockwise 24s linear infinite;
+      background: conic-gradient(
+        from 0deg at 50% 50%,
+        rgba(94, 231, 195, 0) 0deg,
+        rgba(94, 231, 195, 0.14) 38deg,
+        rgba(183, 161, 255, 0.16) 92deg,
+        rgba(183, 161, 255, 0) 155deg,
+        rgba(94, 231, 195, 0) 210deg,
+        rgba(94, 231, 195, 0.11) 265deg,
+        rgba(183, 161, 255, 0) 325deg,
+        rgba(94, 231, 195, 0) 360deg
+      );
+      -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 18%, black 52%, transparent 74%);
+      mask-image: radial-gradient(circle at 50% 50%, transparent 18%, black 52%, transparent 74%);
+      filter: blur(72px);
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .dot-pulse, .enter-stagger-1, .enter-stagger-2, .enter-stagger-3,
+      .ambient-orbit { animation: none; }
+      .dial-arc, .dial-knob, .dial-sec-ring { transition: none; }
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <!-- Clockwise Motion-Blurred Ambient Orbit -->
+  <div class="ambient-orbit z-0" aria-hidden="true"></div>
+  <!-- Winter Snowfall & Click Sparkle Canvas Layers -->
+  <canvas id="snow-canvas" class="fixed inset-0 pointer-events-none z-0" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" class="fixed inset-0 pointer-events-none z-50" aria-hidden="true"></canvas>
+
+  <div id="shell" class="relative z-10 min-h-screen flex flex-col justify-between max-w-5xl mx-auto px-page-margin pt-gutter-lg pb-6 gap-gutter-lg" data-stitch-vh="min-h-screen===min-h-screen">
+
+    <!-- Top Application Header -->
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md enter-stagger-1">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-10 h-10 rounded bg-primary-container border border-outline flex items-center justify-center">
+          <svg width="24" height="26" viewBox="0 0 38 42" fill="none" aria-hidden="true">
+            <polygon points="19,3 35,9 34,24 29,32 19,39 9,32 4,24 3,9" stroke="#5EE7C3" stroke-width="2.4" fill="#123D3B"></polygon>
+            <polyline points="11,20 17,26 27,14" stroke="#5EE7C3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          </svg>
+        </div>
+        <div class="flex flex-wrap items-baseline gap-gutter-sm">
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">PC Guardian</h1>
+          <span class="font-label text-label-md text-on-secondary-container bg-secondary-container px-2.5 py-0.5 rounded-full border border-secondary/40 uppercase tracking-wider" data-i18n="adminBadge" data-design-text-token="label-md">YÖNETİCİ</span>
+          <span class="font-mono text-label-md text-on-surface-variant bg-surface-container px-2.5 py-0.5 rounded-full border border-outline" data-design-text-token="label-md">v3.0.0</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <!-- Snow Effect Toggle -->
+        <button id="btn-snow" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" aria-pressed="true" class="inline-flex items-center justify-center gap-gutter-xs px-3 py-2 rounded bg-primary-container text-on-primary-container border border-primary font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">ac_unit</span>
+          <span data-i18n="snow" data-design-text-token="label-md">Kar</span>
+        </button>
+
+        <!-- Updates Button -->
+        <button id="btn-updates" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-3.5 py-2 rounded bg-surface-container-high text-on-surface border border-outline font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">system_update_alt</span>
+          <span data-i18n="updates" data-design-text-token="label-md">Güncellemeler</span>
+        </button>
+
+        <!-- Language Switch -->
+        <button id="btn-lang" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-3 py-2 rounded bg-surface-container-high text-on-surface border border-outline font-mono text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span id="lang-label" data-design-text-token="label-md">TR</span>
+        </button>
+
+        <!-- Live Connection Pill -->
+        <span id="header-conn-badge" data-component-id="badge-status-everyday" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-sm px-3.5 py-2 rounded-full bg-primary-container text-on-primary-container font-label text-label-md transition-colors duration-state-change ease-state-change">
+          <span class="w-2 h-2 rounded-full bg-primary dot-pulse" aria-hidden="true"></span>
+          <span id="header-conn-text" data-i18n="connected" data-design-text-token="label-md">Bağlı</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Status & Startup Strip -->
+    <section class="flex flex-wrap items-center justify-between gap-gutter-md bg-surface-container-low border border-outline rounded-lg px-gutter-lg py-gutter-sm enter-stagger-1">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-2.5 h-2.5 rounded-full bg-primary dot-pulse" aria-hidden="true"></span>
+        <span id="conn-summary-text" class="font-body text-body-md text-primary tabular-nums" data-design-text-token="body-md">Bağlı · Oyun kalan 01:38:00</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <button id="toggle-startup" data-component-id="toggle-switch" data-component-type="toggle" data-component-variant="switch" type="button" role="switch" aria-checked="true" aria-labelledby="label-startup-admin" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border border-primary bg-primary-container transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span id="toggle-startup-thumb" class="pointer-events-none inline-block h-5 w-5 translate-x-6 rounded-full bg-primary transition-transform duration-state-change ease-state-change"></span>
+        </button>
+        <span id="label-startup-admin" class="font-body text-body-md text-on-surface" data-i18n="startReconnect" data-design-text-token="body-md">Windows ile başlat ve yeniden bağlan</span>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Admin Workspace -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch enter-stagger-2">
+
+      <!-- Left Column: Live Budget Monitor & Pending Request -->
+      <article id="admin-monitor-card" data-component-id="card-everyday" data-component-type="card" data-component-variant="everyday" class="lg:col-span-6 bg-surface-container-low border border-outline rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-md">
+        <!-- Category Segmented Switcher -->
+        <div class="grid grid-cols-2 gap-gutter-xs p-1 rounded-lg bg-surface-container-lowest border border-outline">
+          <button type="button" data-admin-cat="everyday" class="admin-cat-tab px-3 py-2 rounded font-label text-label-lg bg-primary-container text-on-primary-container transition-colors duration-state-change ease-state-change">
+            <span data-i18n="everydayTitle" data-design-text-token="label-lg">Normal kullanım</span>
+          </button>
+          <button type="button" data-admin-cat="gaming" class="admin-cat-tab px-3 py-2 rounded font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <span data-i18n="gamingTitle" data-design-text-token="label-lg">Oyun</span>
+          </button>
+        </div>
+
+        <!-- Radial Gauge + Digital Readout -->
+        <div class="flex flex-col items-center gap-gutter-sm">
+          <div class="relative w-full max-w-xs aspect-square flex items-center justify-center">
+            <svg viewBox="0 0 260 260" class="w-full h-full" aria-hidden="true">
+              <defs>
+                <linearGradient id="adminMintGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#238D9A"></stop>
+                  <stop offset="100%" stop-color="#5EE7C3"></stop>
+                </linearGradient>
+                <linearGradient id="adminLilacGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#6B5DD3"></stop>
+                  <stop offset="100%" stop-color="#B7A1FF"></stop>
+                </linearGradient>
+              </defs>
+              <g id="admin-ticks"></g>
+              <circle cx="130" cy="130" r="76" fill="none" stroke="#162E3B" stroke-width="2" stroke-dasharray="2 6" opacity="0.65"></circle>
+              <circle id="admin-sec-ring" class="dial-sec-ring" cx="130" cy="130" r="76" fill="none" stroke="#5EE7C3" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="477.52" stroke-dashoffset="477.52" opacity="0.65" transform="rotate(-90 130 130)"></circle>
+              <circle cx="130" cy="130" r="96" fill="none" stroke="#162E3B" stroke-width="12" stroke-linecap="round" stroke-dasharray="452.39 603.19" transform="rotate(135 130 130)"></circle>
+              <circle id="admin-arc" class="dial-arc gauge-glow-mint" cx="130" cy="130" r="96" fill="none" stroke="url(#adminMintGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="452.39 603.19" stroke-dashoffset="126.67" transform="rotate(135 130 130)"></circle>
+              <g id="admin-knob" class="dial-knob">
+                <circle id="admin-knob-outer" cx="130" cy="34" r="9" fill="#5EE7C3"></circle>
+                <circle cx="130" cy="34" r="4.5" fill="#080F1D"></circle>
+                <circle cx="130" cy="34" r="2.2" fill="#F2F6FF"></circle>
+              </g>
+            </svg>
+
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none pt-2">
+              <span class="font-label text-label-md text-on-surface-variant uppercase tracking-wider" data-i18n="timeLeft" data-design-text-token="label-md">KALAN SÜRE</span>
+              <span id="admin-clock" class="font-display text-display-lg-mobile md:text-display-lg text-on-surface tabular-nums mt-1" data-design-text-token="display-lg">02:08:00</span>
+              <span id="admin-pct" class="font-mono text-mono-md text-on-surface-variant mt-1 tabular-nums" data-design-text-token="mono-md">%72 kaldı</span>
+            </div>
+          </div>
+
+          <!-- Daily Summary Box -->
+          <div class="w-full bg-surface-container-lowest border border-outline rounded-lg px-gutter-md py-gutter-sm text-center flex flex-col gap-gutter-xs">
+            <p id="admin-summary-line1" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">Günlük 180 dk · Ek +15 dk</p>
+            <p id="admin-summary-line2" class="font-body text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">Düşülen 00:15:00 · Kullanılan 00:52:00</p>
+          </div>
+        </div>
+
+        <!-- Incoming Time Request Section -->
+        <div class="border-t border-outline pt-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-on-surface-variant uppercase tracking-wider" data-i18n="timeRequest" data-design-text-token="label-md">SÜRE TALEBİ</span>
+            <span id="req-status-pill" class="font-label text-label-md text-on-tertiary-container bg-tertiary-container px-2.5 py-0.5 rounded-full" data-i18n="reqPending" data-design-text-token="label-md">Bekliyor</span>
+          </div>
+
+          <div id="req-actions-row" class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm">
+            <button id="btn-approve-req" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="sm:col-span-6 inline-flex items-center justify-center gap-gutter-xs px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+              <span id="approve-req-label" data-design-text-token="label-lg">15 dk onayla</span>
+            </button>
+
+            <button id="btn-msg-client" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="sm:col-span-3 inline-flex items-center justify-center gap-gutter-xs px-3 py-2.5 rounded bg-secondary-container text-on-secondary-container border border-secondary/40 font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+              <span data-i18n="message" data-design-text-token="label-md">Mesaj</span>
+            </button>
+
+            <button id="btn-decline-req" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="sm:col-span-3 inline-flex items-center justify-center gap-gutter-xs px-3 py-2.5 rounded bg-error-container text-on-error-container border border-error/40 font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-error">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">cancel</span>
+              <span data-i18n="decline" data-design-text-token="label-md">Reddet</span>
+            </button>
+          </div>
+
+          <div id="req-empty-row" hidden class="flex items-center justify-between bg-surface-container rounded px-gutter-md py-gutter-sm border border-outline">
+            <span class="font-body text-label-md text-on-surface-variant" data-i18n="noPendingReq" data-design-text-token="label-md">Bekleyen süre talebi yok.</span>
+
+          </div>
+        </div>
+      </article>
+
+      <!-- Right Column: Time Adjustment & Daily Limit Controls -->
+      <article id="admin-controls-card" data-component-id="card-gaming" data-component-type="card" data-component-variant="gaming" class="lg:col-span-6 bg-surface-container-low border border-outline rounded-xl p-gutter-lg flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between">
+            <h2 id="controls-cat-heading" class="font-headline text-headline-lg text-primary" data-design-text-token="headline-lg">Normal kullanım</h2>
+            <span class="font-label text-label-md text-on-surface-variant bg-surface-container px-3 py-1 rounded-full border border-outline" data-i18n="todayOnly" data-design-text-token="label-md">Yalnızca bugün</span>
+          </div>
+
+          <!-- Quick Add Section -->
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-body text-body-md text-on-surface-variant" data-i18n="quickAddLabel" data-design-text-token="body-md">Hızlı ekle · Yalnızca bugün</span>
+            <div class="grid grid-cols-3 gap-gutter-sm">
+              <button type="button" data-quick-min="15" class="quick-add-btn px-3 py-3 rounded-lg bg-secondary-container text-on-secondary-container border border-secondary/40 font-mono text-mono-md transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary">
+                <span data-design-text-token="mono-md">+15 dk</span>
+              </button>
+              <button type="button" data-quick-min="30" class="quick-add-btn px-3 py-3 rounded-lg bg-secondary-container text-on-secondary-container border border-secondary/40 font-mono text-mono-md transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary">
+                <span data-design-text-token="mono-md">+30 dk</span>
+              </button>
+              <button type="button" data-quick-min="60" class="quick-add-btn px-3 py-3 rounded-lg bg-secondary-container text-on-secondary-container border border-secondary/40 font-mono text-mono-md transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary">
+                <span data-design-text-token="mono-md">+60 dk</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom Minutes Input + Add / Deduct -->
+          <div class="flex flex-col gap-gutter-sm">
+            <label for="input-minutes" class="sr-only" data-i18n="enterMinutes">Dakika girin · 1 – 1440</label>
+            <input id="input-minutes" type="number" min="1" max="1440" placeholder="Dakika girin · 1 – 1440" class="w-full px-gutter-md py-3 rounded-lg bg-surface-container-lowest border border-outline text-on-surface placeholder:text-on-surface-variant font-mono text-mono-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <button id="btn-add-today" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-3 rounded-lg bg-primary text-on-primary font-label text-label-lg transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                <span data-i18n="addToday" data-design-text-token="label-lg">Bugün ekle</span>
+              </button>
+              <button id="btn-deduct-today" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-3 rounded-lg bg-error-container text-on-error-container border border-error/40 font-label text-label-lg transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-error">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">remove</span>
+                <span data-i18n="deductToday" data-design-text-token="label-lg">Bugün düş</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recurring Daily Limit Section -->
+        <div class="border-t border-outline pt-gutter-md flex flex-col gap-gutter-sm">
+          <span class="font-body text-body-md text-on-surface-variant" data-i18n="recurringLabel" data-design-text-token="body-md">Yinelenen değişiklik · Her gün</span>
+          <button id="btn-change-limit" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-4 py-3 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">tune</span>
+            <span data-i18n="changeDailyLimit" data-design-text-token="label-lg">Günlük limiti değiştir</span>
+          </button>
+          <p class="font-body text-label-md text-on-surface-variant text-center mt-1" data-i18n="resetsMidnightNote" data-design-text-token="label-md">Ek süreler ve kesintiler gece yarısı sıfırlanır.</p>
+        </div>
+      </article>
+    </main>
+
+    <!-- Bottom Footer Actions -->
+    <footer class="flex flex-col gap-gutter-sm enter-stagger-3">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-sm">
+        <button id="btn-history" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="sm:col-span-10 inline-flex items-center justify-center gap-gutter-xs px-4 py-3 rounded-lg bg-surface-container-high text-on-surface border border-outline font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-container-highest active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
+          <span data-i18n="usageHistory" data-design-text-token="label-lg">Kullanım geçmişi</span>
+        </button>
+
+        <button id="btn-sign-out" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="sm:col-span-2 inline-flex items-center justify-center gap-gutter-xs px-4 py-3 rounded-lg bg-surface-container text-on-surface-variant border border-outline font-label text-label-lg transition-colors duration-state-change ease-state-change hover:text-on-surface hover:bg-surface-container-high active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          <span data-i18n="signOut" data-design-text-token="label-lg">Çıkış</span>
+        </button>
+      </div>
+      <p class="font-body text-label-md text-on-surface-variant text-center" data-i18n="refreshNote" data-design-text-token="label-md">2 saniyede bir yenilenir.</p>
+    </footer>
+  </div>
+
+  <!-- Modal: Change Daily Limit -->
+  <dialog id="modal-limit" data-component-id="modal-dialog" data-component-type="modal" data-component-variant="dialog" class="bg-surface-container border border-outline rounded-xl p-gutter-lg text-on-surface max-w-md w-full shadow-2xl">
+    <form id="form-limit" class="flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline text-headline-md text-on-surface" data-i18n="changeDailyLimit" data-design-text-token="headline-md">Günlük limiti değiştir</h3>
+        <button type="button" id="close-limit-modal" class="text-on-surface-variant hover:text-on-surface p-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label="Kapat">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <p class="font-body text-body-md text-on-surface-variant" data-i18n="limitDesc" data-design-text-token="body-md">Seçili kategori için yeni günlük süreyi dakika cinsinden belirleyin.</p>
+      <input id="input-new-limit" type="number" min="1" max="1440" value="180" class="w-full px-gutter-md py-3 rounded bg-surface-container-lowest border border-outline text-on-surface font-mono text-mono-md focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      <div class="flex justify-end gap-gutter-sm pt-gutter-xs">
+        <button type="button" id="cancel-limit-modal" class="px-4 py-2 rounded bg-surface-container-high border border-outline text-on-surface font-label text-label-lg" data-i18n="cancel">Vazgeç</button>
+        <button type="submit" class="px-5 py-2 rounded bg-primary text-on-primary font-label text-label-lg" data-i18n="saveLimit">Limiti kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Send Message to Client -->
+
+
+  <!-- Modal: Usage History -->
+
+
+  <!-- Toast Notification -->
+  <div id="toast" hidden role="status" class="fixed bottom-6 right-6 z-40 flex items-center gap-gutter-sm px-4 py-3 rounded bg-surface-container-highest border border-primary text-on-surface font-body text-body-md shadow-xl">
+    <span class="material-symbols-outlined text-primary text-title-md">check_circle</span>
+    <span id="toast-text">İşlem tamamlandı.</span>
+  </div>
+
+  <script src="bridge.js"></script><script src="desktop.js"></script><script src="admin.js"></script></body></html>

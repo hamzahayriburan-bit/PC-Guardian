@@ -29,3 +29,8 @@ debug[0-9]*/
 .idea/
 Thumbs.db
 .DS_Store
+
+/v3/src-tauri/target/
+/v3/src-tauri/gen/
+!/v3/src-tauri/config.json
+!/v3/src-tauri/tauri.conf.json
