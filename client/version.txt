@@ -1,2 +1,2 @@
-VSVersionInfo(ffi=FixedFileInfo(filevers=(1,6,0,0),prodvers=(1,6,0,0),mask=63,flags=0,OS=262148,fileType=1,subtype=0,date=(0,0)),kids=[
-StringFileInfo([StringTable('041F04B0',[StringStruct('ProductName','PC Guardian'),StringStruct('FileDescription','PC Guardian'),StringStruct('ProductVersion','1.6.0'),StringStruct('FileVersion','1.6.0.0'),StringStruct('OriginalFilename','PC Guardian.exe')])]),VarFileInfo([VarStruct('Translation',[1055,1200])])])
+VSVersionInfo(ffi=FixedFileInfo(filevers=(1,7,0,0),prodvers=(1,7,0,0),mask=63,flags=0,OS=262148,fileType=1,subtype=0,date=(0,0)),kids=[
+StringFileInfo([StringTable('041F04B0',[StringStruct('ProductName','PC Guardian'),StringStruct('FileDescription','PC Guardian'),StringStruct('ProductVersion','1.7.0'),StringStruct('FileVersion','1.7.0.0'),StringStruct('OriginalFilename','PC Guardian.exe')])]),VarFileInfo([VarStruct('Translation',[1055,1200])])])

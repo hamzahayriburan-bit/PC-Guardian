@@ -29,7 +29,7 @@ flowchart LR
 
 ## One update cycle
 
-The client samples activity about twice a second. It charges elapsed monotonic time to the previously active budget and chooses the next state. Gaps longer than five seconds are skipped to avoid charging suspend time. Local calendar dates govern resets.
+The client samples activity about twice a second. It charges elapsed monotonic time to the previously active budget and chooses the next state. Gaps longer than five seconds are skipped to avoid charging suspend time. The client’s local date governs resets. The tracker stores deductions in seconds separately from consumed time. A new date clears one-day adjustments, pending requests and the game grace deadline while retaining the configured daily limits.
 
 A background server passes authenticated commands to the UI thread through a queue. The UI thread applies changes alongside timer updates. Each record is written to a temporary file and replaced. The two files are independent. A request has its own ID so that an outdated response cannot approve a replacement request.
 

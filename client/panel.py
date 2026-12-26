@@ -1,5 +1,6 @@
 import queue
 import approvals
+from interface import BG, PANEL, MINT, LILAC, MUTED, EDGE, TEXT, brand, label
 import admin_start
 import tray
 import logging
@@ -63,6 +64,10 @@ class Admin:
         self.root.geometry("510x680")
         self.root.configure(fg_color="#0C101B")
 
+        header = ctk.CTkFrame(self.root,fg_color="transparent")
+        header.pack(fill="x",padx=24,pady=(16,0))
+        brand(header,"PC Guardian")
+        label(header,"YÖNETİCİ",13,LILAC,True).pack(side="right")
         self.requests = approvals.Requests(self)
         self.monitor = None
         self.tray = None
@@ -71,7 +76,7 @@ class Admin:
         self.busy = False
         self.credentials = None
         self.panel = ctk.CTkFrame(self.root, fg_color="#151C2B", corner_radius=20)
-        self.panel.pack(fill="both", expand=True, padx=24, pady=24)
+        self.panel.pack(fill="both", expand=True, padx=24, pady=(14,20))
         self.saved = discovery.load(tracker.DATA_DIR)
         self.generation = 0
         self.login()
@@ -149,8 +154,8 @@ class Admin:
         w.pack(pady=5)
         return w
 
-    def field(self, hint, secret=False):
-        w = ctk.CTkEntry(self.panel, height=41, placeholder_text=hint,
+    def field(self, hint, secret=False, parent=None):
+        w = ctk.CTkEntry(parent or self.panel, height=41, placeholder_text=hint, fg_color=BG, border_color=EDGE,
                          show="*" if secret else "", corner_radius=10)
         w.pack(fill="x", padx=32, pady=6)
         return w
@@ -179,8 +184,11 @@ class Admin:
         self.resuming = False
         self.busy = False
         self.pending = None
-        self.label("PC Guardian", 25)
-        self.label("YÖNETİCİ GİRİŞİ", 13, "#54E4C1")
+        self.root.minsize(470,610)
+        self.root.geometry("510x650")
+        self.panel.configure(fg_color=PANEL)
+        self.label("Cihaza bağlan", 23)
+        self.label("Aynı ağdaki bilgisayarı seç veya bilgilerini gir.", 13, MUTED)
         self.listing = ctk.CTkOptionMenu(self.panel, values=["Cihaz aranıyor…"],
                                          command=self.select, fg_color="#29354B")
         self.listing.pack(fill="x", padx=32, pady=6)
@@ -269,21 +277,46 @@ class Admin:
     def dashboard(self):
         self.generation += 1
         self.clear()
-        self.auto = ctk.CTkSwitch(self.panel, text="Windows ile başlat ve otomatik bağlan", height=25)
-        self.auto.configure(command=self.toggle_auto)
-        self.auto.pack(pady=(8,0))
+        self.root.minsize(850,590)
+        self.root.geometry("930x615")
+        self.panel.configure(fg_color=BG)
+        top = ctk.CTkFrame(self.panel,fg_color="transparent")
+        top.pack(fill="x",pady=(0,10))
+        self.auto = ctk.CTkSwitch(top,text="Windows ile başlat ve otomatik bağlan",
+                                  progress_color="#21796C",command=self.toggle_auto)
+        self.auto.pack(side="right")
         if admin_start.enabled():
             self.auto.select()
-        self.connection = self.label("Bağlanıyor…", 14, "#54E4C1")
+        self.connection = label(top,"Bağlanıyor…",14,MINT,True)
+        self.connection.pack(side="left")
         self.snapshot = None
-        self.mode = ctk.CTkSegmentedButton(self.panel, values=["Normal kullanım", "Oyun"],
-                                           command=self.switch, height=35, selected_color="#58459F")
-        self.mode.pack(fill="x", padx=32, pady=4)
+        body = ctk.CTkFrame(self.panel,fg_color="transparent")
+        body.pack(fill="both",expand=True)
+        body.grid_columnconfigure((0,1),weight=1,uniform="column")
+        body.grid_rowconfigure(0,weight=1)
+        left,right = [ctk.CTkFrame(body,fg_color=PANEL,corner_radius=20,
+                                   border_width=1,border_color=EDGE) for _ in range(2)]
+        left.grid(row=0,column=0,sticky="nsew",padx=(0,8))
+        right.grid(row=0,column=1,sticky="nsew",padx=(8,0))
+        self.mode = ctk.CTkSegmentedButton(left,values=["Normal kullanım","Oyun"],
+                    command=self.switch,height=38,selected_color="#22635D",fg_color=BG,
+                    unselected_color=BG,unselected_hover_color=EDGE,selected_hover_color="#386682")
+        self.mode.pack(fill="x",padx=22,pady=(22,12))
         self.mode.set("Normal kullanım")
-        self.timer = self.label("--:--:--", 32, "#54E4C1")
-        self.details = self.label("", 14)
-        decisions = ctk.CTkFrame(self.panel, fg_color="transparent")
-        decisions.pack(fill="x", padx=32, pady=5)
+        label(left,"KALAN SÜRE",12,MUTED,True).pack()
+        self.timer = label(left,"--:--:--",48,MINT,True,"Consolas")
+        self.timer.pack()
+        self.bar = ctk.CTkProgressBar(left,height=7,fg_color=EDGE,progress_color=MINT)
+        self.bar.pack(fill="x",padx=38,pady=14)
+        self.bar.set(0)
+        self.bar_target = 0
+        self.details = label(left,"",14,TEXT)
+        self.details.pack(pady=(4,8))
+        label(left,"EK SÜRE TALEBİ",12,MUTED,True).pack(side="top",expand=True)
+        label(right,"Süre ayarları",20,TEXT,True).pack(anchor="w",padx=26,pady=(20,5))
+        label(right,"Hızlı ekleme  ·  Yalnızca bugün",14,MUTED).pack(anchor="w",padx=26)
+        decisions = ctk.CTkFrame(left, fg_color="transparent")
+        decisions.pack(fill="x", padx=18, pady=(4,24))
         self.ask = ctk.CTkButton(decisions, text="Bekleyen talep yok", height=38,
                                  text_color="#0C101B", fg_color="#54E4C1",
                                  command=lambda: self.answer("approve"))
@@ -292,28 +325,38 @@ class Admin:
                                       fg_color="#493B79", state="disabled",
                                       command=lambda: self.requests.reopen(self.current_ident))
         self.messages.pack(side="left", padx=(8,0))
-        self.reject = ctk.CTkButton(decisions, text="Reddet", width=100, height=38, state="disabled",
+        self.reject = ctk.CTkButton(decisions, text="Reddet", width=78, height=38, state="disabled",
                                     fg_color="#983F54", command=lambda: self.answer("reject"))
         self.reject.pack(side="right", padx=(8,0))
         self.ask.configure(state="disabled")
         self.requested = 0
-        row = ctk.CTkFrame(self.panel, fg_color="transparent")
-        row.pack(fill="x", padx=28, pady=5)
+        row = ctk.CTkFrame(right, fg_color="transparent")
+        row.pack(fill="x", padx=22, pady=(6,14))
         for n in (15, 30, 60):
             ctk.CTkButton(row, text=f"+{n} dk", width=100, height=37, fg_color="#493B79",
                           hover_color="#60519A", command=lambda n=n: self.call("add", n)).pack(
                               side="left", expand=True, fill="x", padx=4)
-        self.minutes = self.field("Dakika girin  ·  1 – 1440")
-        self.button("Bugüne ekstra süre ekle", lambda: self.call("add"))
-        self.button("Günlük limiti değiştir", lambda: self.call("limit")).configure(
-            fg_color="#AD9AFF", hover_color="#9681E4")
+        self.minutes = self.field("Dakika girin  ·  1 – 1440", parent=right)
+        adjust = ctk.CTkFrame(right, fg_color="transparent")
+        adjust.pack(fill="x", padx=26, pady=5)
+        ctk.CTkButton(adjust, text="+  Bugüne ekle", height=38, fg_color="#54E4C1",
+                      text_color="#0C101B", hover_color="#44C6AA",
+                      command=lambda: self.call("add")).pack(side="left",fill="x",expand=True)
+        self.subtract = ctk.CTkButton(adjust, text="−  Bugünden düş", height=38, fg_color="#983F54",
+                                      hover_color="#783046", command=lambda: self.call("subtract"))
+        self.subtract.pack(side="right",fill="x",expand=True,padx=(8,0))
+        ctk.CTkFrame(right,height=1,fg_color=EDGE).pack(fill="x",padx=26,pady=(15,8))
+        label(right,"Kalıcı değişiklik  ·  Her gün",14,MUTED).pack(anchor="w",padx=26)
+        ctk.CTkButton(right,text="Günlük limiti değiştir",height=38,fg_color="#283855",
+                      command=lambda: self.call("limit")).pack(fill="x",padx=26,pady=8)
         footer = ctk.CTkFrame(self.panel, fg_color="transparent")
-        footer.pack(fill="x", padx=32, pady=5)
+        footer.pack(fill="x", pady=(14,0))
         ctk.CTkButton(footer, text="Kullanım geçmişi", command=lambda: self.monitor.show(),
                       fg_color="#29354B", height=36).pack(side="left", expand=True, fill="x")
         ctk.CTkButton(footer, text="Çıkış yap", command=self.logout, width=105,
                       fg_color="#29354B", height=36).pack(side="right", padx=(8,0))
-        self.note = self.label("", 13, "#FFC270")
+        self.note = label(self.panel,"",13,MUTED)
+        self.note.pack(pady=(4,0))
         generation = self.generation
 
         def check_timeout():
@@ -321,6 +364,8 @@ class Admin:
                 if self.monitor and not self.monitor.offline and time.monotonic()-self.monitor.last >= 5:
                     self.monitor.lost()
                     self.connection.configure(text="●  Çevrimdışı · Yanıt bekleniyor", text_color="#FF8493")
+                    self.bar_run = None
+                    self.bar.set(0)
                     self.timer.configure(text="--:--:--")
                     self.details.configure(text="Güncel veri alınamadı")
                     self.requests.sync({})
@@ -337,6 +382,28 @@ class Admin:
                 self.call("status")
                 self.root.after(2000, refresh)
         self.root.after(2000, refresh)
+
+    def animate_bar(self, fraction, gaming):
+        accent = LILAC if gaming else MINT
+        self.timer.configure(text_color=accent if fraction else "#FF8493")
+        self.mode.configure(selected_color="#58459F" if gaming else "#22635D")
+        self.bar.configure(progress_color=accent)
+        self.bar_target = fraction
+        origin = self.bar.get()
+        started = time.monotonic()
+        self.bar_run = token = object()
+
+        def frame():
+            if self.bar_run is not token or not self.bar.winfo_exists():
+                return
+            t = min(1,(time.monotonic()-started)/.36)
+            self.bar.set(origin + (fraction-origin)*(1-(1-t)**3))
+            if t<1:
+                self.bar.after(20,frame)
+        if abs(origin-fraction)<.005:
+            self.bar.set(fraction)
+        else:
+            frame()
 
     def switch(self, _):
         self.minutes.delete(0, "end")
@@ -363,8 +430,13 @@ class Admin:
         if gaming and data.get("grace"):
             self.connection.configure(text=f"● Bağlı   ·   Kaydetme süresi {clock(data['grace'])}")
         self.timer.configure(text=clock(data["remaining"]))
-        self.details.configure(text=f"Günlük {data['base']} dk   +   Ek {data['bonus']:g} dk\n"
-                               f"Kullanılan   {clock(data['used'])}")
+        self.animate_bar(data["remaining"]/max(1,data["used"]+data["remaining"]),gaming)
+        day = data.get("day", "")
+        deducted = data.get("deducted", 0)
+        minus = f"Kesinti  {clock(deducted)}" if deducted else "Kesinti yok"
+        self.details.configure(text=f"Günlük {data['base']} dk     ·     Ek {data['bonus']:g} dk\n{minus}\n"
+                               f"{day}   ·   Kullanılan {clock(data['used'])}")
+        self.subtract.configure(state="normal" if day and data["remaining"] else "disabled")
         self.requested = data.get("requested", 0)
         self.current_ident = data.get("request_id")
         self.messages.configure(state="normal" if self.requested and self.current_ident else "disabled")
@@ -385,6 +457,12 @@ class Admin:
             self.note.configure(text="Oyun verisi bulunamadı.")
             return
         command = "game_" + action if gaming and action != "status" else action
+        if action == "subtract":
+            current = (self.snapshot or {}).get("game") if gaming else self.snapshot
+            if not current or not current.get("day") or not current["remaining"]:
+                self.note.configure(text="Güncel süre yok. İki cihazda da 1.7.0 kullanın.")
+                return
+            ident = ident or current["day"]
         if ident:
             command += ":" + ident
         if self.busy and (action == "status" or self.pending or self.busy != "status"):
@@ -453,6 +531,8 @@ class Admin:
                     self.reject.configure(state="disabled")
                     self.snapshot = None
                     self.connection.configure(text="●  Çevrimdışı  ·  " + host, text_color="#FF8493")
+                    self.bar_run = None
+                    self.bar.set(0)
                     self.timer.configure(text="--:--:--")
                     self.details.configure(text="Güncel veri alınamadı")
                     self.ask.configure(state="disabled", text="Talep bilgisi yok")
@@ -477,16 +557,19 @@ class Admin:
             self.snapshot = data
             self.requests.sync(data)
             self.render()
-            if action in ("add","limit"):
+            if action in ("add","limit","subtract"):
                 self.minutes.delete(0, "end")
             label = "Oyun" if gaming else "Normal"
             self.note.configure(text={"status": "Her 2 saniyede güncellenir.",
+                                      "subtract": f"{label} · Bugünden {clock(data.get('removed') or 0)} düşüldü.",
                                       "approve": f"{label} · {minutes} dk kabul edildi.",
                                       "reject": f"{label} · Talep reddedildi.",
                                       "add": f"{label} · Bugüne {minutes} dk eklendi.",
                                       "limit": f"{label} · Günlük limit {minutes} dk oldu."}[action])
             if data.get("stale"):
                 self.note.configure(text="Talep değişti. Önceki yanıt uygulanmadı.")
-            if pending and (not pending[3] or pending[3] in self.requests.active):
+            if data.get("day_changed"):
+                self.note.configure(text="Gün değişti. Kesinti uygulanmadı.")
+            if pending and (pending[0] == "subtract" or not pending[3] or pending[3] in self.requests.active):
                 self.call(*pending)
         self.background(task, finish)

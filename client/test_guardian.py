@@ -79,6 +79,8 @@ class Tests(unittest.TestCase):
         app.ui.start = -1
         app.ui.animate()
         self.assertGreater(len(app.ui.canvas.find_all()), 60)
+        self.assertGreater(len(app.ui.games.canvas.find_all()), 60)
+        self.assertEqual(app.ui.game_left.cget("text"), "02:00:00")
         for name, expected in [("Roblox",1), ("Roblox",1), (None,1), (None,2)]:
             game.return_value = name
             self.clock.return_value += 1

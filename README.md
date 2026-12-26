@@ -1,8 +1,21 @@
-# PC Guardian
+# PC Guardian · v1.7.0
 
 **Two daily time budgets, one Windows desktop.** PC Guardian tracks everyday computer use and gaming separately. A second Windows PC on the same local network can review time requests, adjust limits and see recent usage. The interface is in Turkish.
 
 ![PC Guardian showing 2 hours 8 minutes of normal use left while a game is running](docs/screenshots/client.png)
+
+## What's new in 1.7.0
+
+- **Two live dials.** Teal shows everyday time and violet shows gaming time. Each dial displays the remaining time, percentage and today's adjusted allowance. The active card has a brighter outline. The dials animate on launch and when an allowance changes.
+- **One-day deductions.** In the administrator panel, select a category, enter a positive number of minutes and choose **− Bugünden düş**. A deduction cannot take the balance below zero or inflate recorded usage.
+- **A clearer daily reset.** The client checks its own local date at startup, while running and before processing remote commands. It writes the new day's record even if nobody has started using the computer. Both bonuses and deductions expire at midnight. The panel shows the client's date.
+- **Redesigned controls.** An animated balance bar and pending requests sit beside the adjustment controls. Today's changes and the recurring daily limit have separate controls.
+
+![Administrator panel with the date, 15-minute deduction, pending request and daily limit controls](docs/screenshots/admin.png)
+
+Both screenshots show the application running with sample data.
+
+**Example** — With 90 minutes remaining, deducting 30 leaves 60. Adding 15 brings the balance to 75. Tomorrow starts at the configured daily limit. If a deduction exhausts today's time, the usual expiration behavior applies.
 
 ## Why I built it
 
@@ -17,22 +30,13 @@ I wanted to answer a practical question at home. If a game is open, how much tim
 | Idle for five minutes or Windows locked | Paused | Paused |
 | Local midnight | Resets to 180 min by default | Resets to 120 min by default |
 
-A detected game counts even when minimized. Daily limits persist, while bonus minutes expire at midnight. The client warns at 15 and 5 minutes remaining.
+A detected game counts even when minimized. Daily limits persist, while bonus minutes and deductions expire at midnight. The client warns at 15 and 5 minutes remaining.
 
 ### A request from start to finish
 
 1. The user chooses **Ek süre iste**, selects a category and enters a duration and optional reason.
 2. The administrator receives a desktop notification, even with the panel in the system tray. They can accept or decline and write a reply.
 3. The client checks the request ID, saves the result and displays the decision. If the same approval arrives twice, only the first one adds minutes.
-
-<details>
-<summary>View the administrator panel with a pending 15-minute request</summary>
-
-![Administrator panel with separate gaming and everyday limits and quick time buttons](docs/screenshots/admin.png)
-
-</details>
-
-Both screenshots show the application running with sample data.
 
 ## Run locally
 

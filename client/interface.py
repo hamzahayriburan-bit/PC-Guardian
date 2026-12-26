@@ -5,154 +5,177 @@ import tkinter as tk
 import customtkinter as ctk
 
 
-class GuardianInterface:
-    BG = "#0C101B"
-    PANEL = "#151C2B"
-    TEXT = "#F2F6FF"
-    MUTED = "#A0ADC5"
-    ACCENT = "#AD9AFF"
-    GREEN = "#54E4C1"
-    ORANGE = "#FFC270"
-    RED = "#FF8493"
+BG = "#0B101C"
+PANEL = "#131E30"
+TEXT = "#F2F6FF"
+MUTED = "#A4B5CD"
+MINT = "#5EE7C3"
+LILAC = "#B7A1FF"
+EDGE = "#293951"
 
-    def __init__(self, root, config):
+
+def label(parent, text, size=14, color=TEXT, bold=False, face="Segoe UI"):
+    return ctk.CTkLabel(parent, text=text, text_color=color,
+                        font=(face, size, "bold" if bold else "normal"))
+
+
+def brand(parent, title):
+    logo = tk.Canvas(parent, width=38, height=42, bg=BG, highlightthickness=0)
+    logo.pack(side="left")
+    logo.create_polygon(19,3,35,9,34,24,29,32,19,39,9,32,4,24,3,9,
+                        outline=MINT, fill="#123334", width=2)
+    logo.create_line(11,20,17,26,27,14,width=3,fill=MINT)
+    label(parent, title, 23, bold=True).pack(side="left",padx=10)
+
+
+def mix(first, last, t):
+    return "#" + "".join(f"{round(int(first[i:i+2],16)*(1-t)+int(last[i:i+2],16)*t):02x}"
+                          for i in (1,3,5))
+
+
+class Dial:
+    def __init__(self, parent, column, title, accent, bg):
+        self.accent = accent
+        self.bg = bg
+        self.card = card = ctk.CTkFrame(parent, corner_radius=22, fg_color=bg,
+                                        border_width=1, border_color=EDGE)
+        card.grid(row=0, column=column, sticky="nsew", padx=(9,0) if column else (0,9))
+        label(card,title,18,TEXT,True).place(relx=.065,rely=.09,anchor="w")
+        self.percent = label(card,"",14,accent,True)
+        self.percent.place(relx=.93,rely=.09,anchor="e")
+        self.canvas = tk.Canvas(card,bg=bg,highlightthickness=0)
+        self.canvas.place(relx=.5,rely=.506,relwidth=.95,relheight=.74,anchor="center")
+        label(card,"KALAN SÜRE",12,MUTED,True).place(relx=.5,rely=.405,anchor="center")
+        self.time = label(card,"--:--:--",43,TEXT,True,"Consolas")
+        self.time.place(relx=.5,rely=.51,anchor="center")
+        self.limit = label(card,"",14,accent)
+        self.limit.place(relx=.5,rely=.605,anchor="center")
+        self.caption = label(card,"",15,TEXT,True)
+        self.caption.place(relx=.5,rely=.845,anchor="center")
+        self.note = label(card,"",13,MUTED)
+        self.note.place(relx=.5,rely=.918,anchor="center")
+        self.target = self.value = self.origin = 0
+        self.since = time.monotonic()
+        self.last = None
+        self.active = False
+
+    def set(self, fraction, active):
+        fraction = max(0,min(1,fraction))
+        if fraction != self.target:
+            self.origin, self.target = self.value, fraction
+            self.since = time.monotonic()
+        if abs(self.target-self.origin)<.004:
+            self.origin = self.value = self.target
+        self.active = active
+        self.card.configure(border_color=mix(EDGE,self.accent,.55) if active else EDGE)
+        self.percent.configure(text=f"%{math.ceil(100*fraction)} kaldı")
+
+    def draw(self, age):
+        c = self.canvas
+        x,y = c.winfo_width()/2,c.winfo_height()/2
+        r = min(x,y)*.875
+        if r < 20:
+            return False
+        t = min(1,max(0,age/.9 if age < 1 or self.last is None else (time.monotonic()-self.since)/.42))
+        self.value = self.origin+(self.target-self.origin)*(1-(1-t)**3)
+        shape = x,y,round(self.value,3),self.active
+        if shape == self.last:
+            return t < 1 and self.target != self.origin
+        self.last = shape
+        c.delete("all")
+        def point(deg, scale=1):
+            angle = math.radians(deg)
+            return x+r*scale*math.cos(angle),y-r*scale*math.sin(angle)
+        def dot(deg,d,color):
+            u,v = point(deg)
+            c.create_oval(u-d,v-d,u+d,v+d,fill=color,outline="")
+        box = x-r,y-r,x+r,y+r
+        track = mix(self.bg,self.accent,.14)
+        width = max(6,r*.075)
+        c.create_arc(*box,start=225,extent=-270,style="arc",outline=track,width=width)
+        for a in (225,-45):
+            dot(a,width/2,track)
+        for i in range(91):
+            a = 225-i*3
+            col = mix(self.bg,self.accent,.62 if i%5==0 else .32) if i/90 <= self.value else "#39455B"
+            c.create_line(*point(a,1.067),*point(a,1.13 if i%5==0 else 1.098),
+                          fill=col,width=2 if i%5==0 else 1)
+        end = 225-270*self.value
+        if self.value:
+            base = "#238D9A" if self.accent == MINT else "#6B58BD"
+            dot(225,width/2,base)
+            count = max(1,math.ceil(80*self.value))
+            for i in range(count):
+                a = 225-270*self.value*i/count
+                c.create_arc(*box,start=a,extent=-270*self.value/count-.4,style="arc",
+                             outline=mix(base,self.accent,(i+1)/count),width=width)
+            dot(end,width*.82,self.accent)
+            dot(end,width*.43,self.bg)
+            dot(end,width*.25,TEXT)
+        return t < 1 and self.target != self.origin
+
+
+class GuardianInterface:
+    BG, PANEL, TEXT, MUTED = BG, PANEL, TEXT, MUTED
+    GREEN, ACCENT = MINT, LILAC
+    ORANGE, RED = "#FFC270", "#FF8493"
+
+    def __init__(self,root,config):
         self.root = root
         root.title("PC Guardian")
-        root.geometry("900x570")
-        root.minsize(840, 550)
-        root.configure(fg_color=self.BG)
-        header = ctk.CTkFrame(root, fg_color="transparent")
-        header.pack(fill="x", padx=32, pady=(24, 20))
-        logo = tk.Canvas(header, width=38, height=42, bg=self.BG, highlightthickness=0)
-        logo.pack(side="left")
-        logo.create_polygon(19,3,35,9,34,24,29,32,19,39,9,32,4,24,3,9,
-                            outline=self.GREEN, fill="#123334", width=2)
-        logo.create_line(11,20,17,26,27,14, width=3, fill=self.GREEN)
-        self.label(header, "PC Guardian", 24).pack(side="left", padx=10)
-        self.badge = ctk.CTkLabel(header, corner_radius=16, height=32, width=144,
-                                  font=("Segoe UI", 13, "bold"), text="")
-        self.exit = ctk.CTkButton(header, text="Çıkış", width=68, fg_color="#25324A")
-        self.exit.pack(side="right", padx=(12,0))
+        root.geometry("920x630")
+        root.minsize(800,590)
+        root.configure(fg_color=BG)
+        header = ctk.CTkFrame(root,fg_color="transparent")
+        header.pack(fill="x",padx=30,pady=(22,18))
+        brand(header,"PC Guardian")
+        label(header,"v"+config["version"],12,MUTED).pack(side="left")
+        self.badge = ctk.CTkLabel(header,text="",height=33,width=138,corner_radius=17,
+                                  font=("Segoe UI",13,"bold"))
+        self.exit = ctk.CTkButton(header,text="Çıkış",width=66,height=32,fg_color="#202C41")
+        self.exit.pack(side="right",padx=(12,0))
         self.badge.pack(side="right")
-
-        body = ctk.CTkFrame(root, fg_color="transparent")
-        body.pack(fill="both", expand=True, padx=32)
-        body.grid_columnconfigure(0, weight=5, minsize=405)
-        body.grid_columnconfigure(1, weight=4, minsize=340)
-        body.grid_rowconfigure((0, 1), weight=1, uniform="row")
-
-        dial = self.card(body)
-        dial.grid(row=0, column=0, rowspan=2, sticky="nsew", padx=(0, 16))
-        self.canvas = tk.Canvas(dial, bg=self.PANEL, highlightthickness=0)
-        self.canvas.place(relx=.5, rely=.46, relwidth=.92, relheight=.86, anchor="center")
-        self.label(dial, "NORMAL KULLANIM", 13, self.MUTED).place(relx=.5, rely=.35, anchor="center")
-        self.timer_label = self.label(dial, "--:--:--", 49, face="Consolas")
-        self.timer_label.place(relx=.5, rely=.46, anchor="center")
-        self.limit = self.label(dial, "", 14, self.MUTED)
-        self.limit.place(relx=.5, rely=.56, anchor="center")
-        self.status_label = self.label(dial, "", 14)
-        self.status_label.place(relx=.5, rely=.92, anchor="center")
-
-        usage = self.card(body)
-        usage.grid(row=0, column=1, sticky="nsew", pady=(0, 8))
-        self.label(usage, "BUGÜNKÜ NORMAL KULLANIM", 13, self.MUTED).place(relx=.08, rely=.18, anchor="w")
-        self.used_label = self.label(usage, "", 32, face="Consolas")
-        self.used_label.place(relx=.08, rely=.42, anchor="w")
-        self.percent = self.label(usage, "", 16, self.GREEN)
-        self.percent.place(relx=.92, rely=.42, anchor="e")
-        self.progress = ctk.CTkProgressBar(usage, height=8, fg_color="#29354B",
-                                           progress_color=self.GREEN)
-        self.progress.set(0)
-        self.progress.place(relx=.08, rely=.62, relwidth=.84)
-        self.label(usage, "Her gece 00.00’da yenilenir", 13, self.MUTED).place(
-            relx=.08, rely=.82, anchor="w")
-
-        games = self.card(body, "#211F39")
-        games.grid(row=1, column=1, sticky="nsew", pady=(8, 0))
-        self.label(games, "OYUN OTURUMU", 13, self.ACCENT).place(relx=.08, rely=.18, anchor="w")
-        self.games = games
-        self.pad = tk.Canvas(games, width=60, height=40, bg="#211F39", highlightthickness=0)
-        self.pad.place(relx=.92, rely=.20, anchor="e")
-        self.pad.create_polygon(4,34,10,5,22,6,38,6,50,5,56,34,47,36,39,25,21,25,13,36,
-                                smooth=True, fill="#342F58", outline=self.ACCENT, width=2)
-        self.pad.create_line(13,17,23,17, fill=self.TEXT, width=2)
-        self.pad.create_line(18,12,18,22, fill=self.TEXT, width=2)
-        self.pad.create_oval(37,17,41,21, fill=self.GREEN, outline="", tags="lights")
-        self.pad.create_oval(43,12,47,16, fill=self.ACCENT, outline="")
-        self.game_name = self.label(games, "", 21)
-        self.game_name.place(relx=.08, rely=.39, anchor="w")
-        self.session = self.label(games, "", 16, self.ACCENT)
-        self.session.place(relx=.08, rely=.6, anchor="w")
-        self.game_left = self.label(games, "", 15, self.ACCENT)
-        self.game_left.place(
-            relx=.08, rely=.82, anchor="w")
-
-        self.remote = ctk.CTkButton(root, text="Uzaktan yönetim", fg_color="#25324A")
-        self.remote.pack(side="right", padx=32, pady=10)
-        self.ask = ctk.CTkButton(root, text="Ek süre iste", width=115, fg_color="#58459F")
-        self.ask.pack(side="right", padx=8, pady=10)
-        self.startup = ctk.CTkSwitch(root, text="Windows ile başlat", progress_color="#21796C")
-        self.startup.pack(side="right", padx=8, pady=10)
-        self.label(root, "PC Guardian    /    v" + config["version"], 12, self.MUTED).pack(
-            anchor="w", padx=34, pady=12)
+        body = ctk.CTkFrame(root,fg_color="transparent")
+        body.pack(fill="both",expand=True,padx=30)
+        body.grid_columnconfigure((0,1),weight=1,uniform="dial")
+        body.grid_rowconfigure(0,weight=1)
+        self.normal = Dial(body,0,"Normal kullanım",MINT,PANEL)
+        self.games = Dial(body,1,"Oyun",LILAC,"#1D1D36")
+        self.canvas = self.normal.canvas
+        self.timer_label, self.limit = self.normal.time,self.normal.limit
+        self.used_label = self.normal.caption
+        self.game_left,self.game_name,self.session = self.games.time,self.games.caption,self.games.note
+        self.normal.note.configure(text="Bugün kullanılan süre")
+        status = ctk.CTkFrame(root,fg_color="transparent")
+        status.pack(fill="x",padx=34,pady=(10,4))
+        self.status_label = label(status,"",14,TEXT,True)
+        self.status_label.pack(side="left")
+        label(status,"Her gece 00.00’da yenilenir",13,MUTED).pack(side="right")
+        footer = ctk.CTkFrame(root,fg_color="transparent")
+        footer.pack(fill="x",padx=30,pady=(6,20))
+        self.startup = ctk.CTkSwitch(footer,text="Windows ile başlat",progress_color="#21796C")
+        self.startup.pack(side="left")
+        self.ask = ctk.CTkButton(footer,text="Ek süre iste",fg_color=MINT,text_color=BG,
+                                 hover_color="#45C6A8",height=39,font=("Segoe UI",14,"bold"))
+        self.ask.pack(side="right")
+        self.remote = ctk.CTkButton(footer,text="Uzaktan yönetim",fg_color="#25324A",height=39)
+        self.remote.pack(side="right",padx=12)
         self.start = time.monotonic()
-        self.fraction = 1
-        self.color = self.GREEN
-        self.last_shape = None
-        root.after(20, self.animate)
+        root.after(20,self.animate)
 
-    def label(self, parent, text, size, color=None, face="Segoe UI"):
-        return ctk.CTkLabel(parent, text=text, text_color=color or self.TEXT,
-                            font=(face, size, "bold" if size >= 15 else "normal"))
-
-    def card(self, parent, color=None):
-        return ctk.CTkFrame(parent, fg_color=color or self.PANEL, corner_radius=20,
-                            border_width=1, border_color="#293249")
-
-    def refresh(self, used_fraction, color, game, elapsed):
-        self.fraction = 1 - used_fraction
-        self.color = color
-        self.percent.configure(text=f"%{int(used_fraction * 100)}")
+    def refresh(self,used_fraction,color,game,elapsed,game_fraction=1):
+        self.normal.set(1-used_fraction,color==MINT)
+        self.games.set(game_fraction,color==LILAC)
         title = game or "Oyun açık değil"
-        if len(title) > 22:
-            title = title[:21] + "…"
-        self.game_name.configure(text=title)
-        self.games.configure(border_color=self.ACCENT if game else "#393653")
-        state = {self.GREEN: "Takip aktif", self.ORANGE: "Boşta",
-                 self.ACCENT: "Oyun modu", self.RED: "Süre doldu"}[color]
-        self.badge.configure(text="●   " + state, text_color=color,
-                             fg_color="#292442" if game else "#1C2937")
+        self.game_name.configure(text=title[:29]+"…" if len(title)>30 else title)
         self.session.configure(text=f"Geçen süre   {elapsed}" if game else "Oyun sayacı beklemede")
+        state = {MINT:"Takip aktif", self.ORANGE:"Boşta", LILAC:"Oyun modu", self.RED:"Süre doldu"}[color]
+        self.badge.configure(text="●   "+state,text_color=color,fg_color=mix(BG,color,.13))
 
     def animate(self):
-        c = self.canvas
-        age = time.monotonic() - self.start
-        opening = 1 - max(0, 1 - age / .85) ** 3
-        x, y = c.winfo_width() / 2, c.winfo_height() / 2
-        r = min(x, y) * .86
-        shape = x, y, self.fraction, self.color, opening
-        if r > 10 and shape != self.last_shape:
-            self.last_shape = shape
-            c.delete("all")
-            box = x-r, y-r, x+r, y+r
-            width = r * .065
-            c.create_oval(*box, outline="#29354B", width=width)
-            if self.color == self.ACCENT:
-                c.create_oval(*box, outline="#39305C", width=width * 1.8)
-            for i in range(60):
-                a = math.pi * i / 30
-                points = [(x + r*k*math.cos(a), y + r*k*math.sin(a))
-                          for k in (1.07, 1.115 if i % 5 == 0 else 1.09)]
-                c.create_line(*points, fill="#596984", width=2 if i % 5 == 0 else 1)
-            sweep = 360 * self.fraction * opening
-            if sweep:
-                c.create_arc(*box, start=90, extent=-min(sweep, 359.99),
-                             style="arc", outline=self.color, width=width)
-                a = math.radians(sweep)
-                u, v = x+r*math.sin(a), y-r*math.cos(a)
-                d = width * .7
-                c.create_oval(u-d, v-d, u+d, v+d, fill=self.TEXT, outline=self.color, width=2)
-            self.progress.set((1 - self.fraction) * opening)
-        if self.color == self.ACCENT:
-            self.pad.itemconfigure("lights", fill=self.GREEN if int(age*2)%2 else self.TEXT)
-        self.root.after(24 if opening < 1 else 250, self.animate)
+        age = time.monotonic()-self.start
+        if self.root.state() in ('withdrawn', 'iconic'):
+            self.root.after(350, self.animate)
+            return
+        moving = self.normal.draw(age) | self.games.draw(age)
+        self.root.after(28 if moving else 160,self.animate)

@@ -10,6 +10,19 @@
 
 Use a trusted private network. Discovery uses UDP 47836 and management uses TCP 47836. If discovery fails, try the manual address. Do not forward these ports to the public internet.
 
+## Adjusting time in 1.7.0
+
+Update both PCs. If you move the application folder, turn automatic startup off in the old copy and back on in the new copy. Keep the existing Windows account to reuse its saved records.
+
+| Control | Effect |
+| --- | --- |
+| + Bugüne ekle | Add the entered minutes to the selected category today |
+| − Bugünden düş | Deduct up to the remaining time today |
+| Günlük limiti değiştir | Change the recurring daily allowance |
+| +15 / +30 / +60 | Add a preset number of minutes today |
+
+The panel shows the client date and the amount deducted as hours, minutes and seconds. If midnight passes before a dated deduction reaches the client, the client rejects that deduction. Check the new balance before submitting another change.
+
 ## Desktop behavior
 
 Closing the window minimizes it to the system tray. Use the tray menu to exit. Client startup is optional. The panel can also start with Windows and automatically reconnect using a credential stored by Windows Credential Manager. Anyone using that Windows session could access the panel. Disable the switch before moving the application or when automatic sign-in is no longer wanted.
@@ -31,7 +44,7 @@ The tests cover budget transitions, separate bonus minutes, midnight resets, pai
 .\Portable.ps1
 ```
 
-The build runs the tests first. Copy the entire output folder under release160, including the _internal directory, to the target PC. Keep both executable names unchanged. PC Guardian.exe starts the client and Yonetici.exe starts the panel.
+The build runs the tests first. Copy the entire output folder under release170, including the _internal directory, to the target PC. Keep both executable names unchanged. PC Guardian.exe starts the client and Yonetici.exe starts the panel.
 
 ## Personal data
 

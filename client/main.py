@@ -214,9 +214,7 @@ class PCGuardian:
                 if self.lock_failed:
                     logging.error("Windows kilit isteğini kabul etmedi.")
         self.warned = {m for m in self.warned if remaining <= m * 60}
-        bonus = self.tracker.bonus
-        text = f"{self.tracker.base} dk" + (f"  +  {bonus:g} dk ek" if bonus else "")
-        self.ui.limit.configure(text=text)
+        self.ui.limit.configure(text="Bugün  ·  " + self.format_time(self.tracker.daily_limit))
         used = self.tracker.get_used()
         ui = self.ui
         ui.timer_label.configure(text=self.format_time(remaining))
@@ -240,9 +238,10 @@ class PCGuardian:
             status, color = "Oyun modu  ·  Normal süre duraklatıldı", ui.ACCENT
         else:
             status, color = "Aktif · Süre sayılıyor", ui.GREEN
-        ui.refresh(min(1, used / self.tracker.daily_limit), color, game, elapsed)
-        ui.game_left.configure(text=f"Kalan {self.format_time(left)}   /   {self.games.daily_limit//60} dk",
-                               text_color=ui.ACCENT if left else ui.RED)
+        ui.refresh(1-remaining/max(1,self.tracker.daily_limit), color, game, elapsed,
+                   left/max(1,self.games.daily_limit))
+        ui.game_left.configure(text=self.format_time(left),text_color=ui.TEXT if left else ui.RED)
+        ui.games.limit.configure(text="Bugün  ·  " + self.format_time(self.games.daily_limit))
         ui.status_label.configure(text=status, text_color=color)
         self.root.after(500, self.update)
 
