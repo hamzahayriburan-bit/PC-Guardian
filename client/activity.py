@@ -65,7 +65,59 @@ def library_game(path):
     return None
 
 
+class ProcessEntry(ctypes.Structure):
+    _fields_ = [
+        ("size", wintypes.DWORD), ("usage", wintypes.DWORD), ("pid", wintypes.DWORD),
+        ("heap", ctypes.c_size_t), ("module", wintypes.DWORD), ("threads", wintypes.DWORD),
+        ("parent", wintypes.DWORD), ("priority", wintypes.LONG), ("flags", wintypes.DWORD),
+        ("name", wintypes.WCHAR * 260),
+    ]
+
+
+def process_names():
+    """Read names in one Windows snapshot without opening every process."""
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    raw = kernel.CreateToolhelp32Snapshot(2, 0)
+    if raw == wintypes.HANDLE(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    handle = wintypes.HANDLE(raw)
+    try:
+        item = ProcessEntry()
+        item.size = ctypes.sizeof(item)
+        found = kernel.Process32FirstW(handle, ctypes.byref(item))
+        entries = {}
+        while found:
+            entries[item.pid] = item.name
+            found = kernel.Process32NextW(handle, ctypes.byref(item))
+        if ctypes.get_last_error() != 18:  # ERROR_NO_MORE_FILES
+            raise ctypes.WinError(ctypes.get_last_error())
+        return entries
+    finally:
+        kernel.CloseHandle(handle)
+
+
 def running_game(games):
+    import psutil
+    try:
+        entries = process_names()
+    except OSError:
+        return fallback_game(games)
+    names = {exe.casefold(): title for exe, title in games.items()}
+    for name in entries.values():
+        if name.casefold() in names:
+            return names[name.casefold()]
+    for pid in sorted(window_pids().intersection(entries)):
+        try:
+            title = library_game(psutil.Process(pid).exe())
+        except (psutil.Error, OSError, ValueError):
+            continue
+        if title:
+            return title
+    return None
+
+
+def fallback_game(games):
     import psutil
 
     names = {exe.casefold(): title for exe, title in games.items()}

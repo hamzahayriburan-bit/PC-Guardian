@@ -12,7 +12,13 @@
 
 ![PC Guardian showing 2 hours 8 minutes of normal use left while a game is running](docs/screenshots/client.png)
 
-## What's new in 2.0.0
+## What's new in 2.0.1
+
+- **Lower background CPU use.** Minimizing or hiding the panel stops its effect loop and hides the WebView surface. Timers, remote requests and notifications continue.
+- **Gaming priority.** The client pauses continuous animation during games and while Windows is locked. With the dashboard open, snow runs at about 12 frames per second. Click effects run briefly on demand.
+- **Faster game checks.** The client reads one Windows process snapshot per check and keeps the existing detector as a fallback. The detection interval remains half a second.
+
+## Changes in 2.0.0
 
 - The Windows app now renders the two Google Stitch designs with local HTML, CSS and JavaScript. Snow, click sparkles and animated dials run in WebView2. Toggle the snowflake to stop snowfall.
 - The new sign-in screen supports local discovery, saved devices and manual pairing. Usage history combines daily totals and connection events.

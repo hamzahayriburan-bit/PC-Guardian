@@ -202,7 +202,7 @@ class PCGuardian:
 
         self.bridge.poll(self.budgets)
         requested = self.tracker.requested or self.games.requested
-        self.ui.ask.configure(text=tr("Talebi düzenle", 'Edit request') if requested else tr("Ek süre iste", 'Request time'))
+        self.request_label = tr("Talebi düzenle", 'Edit request') if requested else tr("Ek süre iste", 'Request time')
         left = self.games.get_remaining()
         end_status = self.end.tick(bool(game), self.wait_unlock)
         self.game_warned = {m for m in self.game_warned if left <= m * 60}
@@ -220,11 +220,7 @@ class PCGuardian:
                 if self.lock_failed:
                     logging.error(tr("Windows kilit isteğini kabul etmedi.", 'Windows rejected the lock request.'))
         self.warned = {m for m in self.warned if remaining <= m * 60}
-        self.ui.limit.configure(text=tr("Bugün  ·  ", 'Today  ·  ') + self.format_time(self.tracker.daily_limit))
-        used = self.tracker.get_used()
         ui = self.ui
-        ui.timer_label.configure(text=self.format_time(remaining))
-        ui.used_label.configure(text=self.format_time(used))
         now = time.monotonic()
         if game != self.game:
             self.game = game
@@ -244,11 +240,17 @@ class PCGuardian:
             status, color = tr("Oyun modu  ·  Normal süre duraklatıldı", 'Gaming  ·  Everyday timer paused'), ui.ACCENT
         else:
             status, color = tr("Aktif · Süre sayılıyor", 'Active · Counting down'), ui.GREEN
-        ui.refresh(1-remaining/max(1,self.tracker.daily_limit), color, game, elapsed,
-                   left/max(1,self.games.daily_limit))
-        ui.game_left.configure(text=self.format_time(left),text_color=ui.TEXT if left else ui.RED)
-        ui.games.limit.configure(text=tr("Bugün  ·  ", 'Today  ·  ') + self.format_time(self.games.daily_limit))
-        ui.status_label.configure(text=status, text_color=color)
+        self.display_status, self.display_color = status, color
+        if not getattr(ui, "covered", False):
+            ui.ask.configure(text=self.request_label)
+            ui.limit.configure(text=tr("Bugün  ·  ", 'Today  ·  ') + self.format_time(self.tracker.daily_limit))
+            ui.timer_label.configure(text=self.format_time(remaining))
+            ui.used_label.configure(text=self.format_time(self.tracker.get_used()))
+            ui.refresh(1-remaining/max(1,self.tracker.daily_limit), color, game, elapsed,
+                       left/max(1,self.games.daily_limit))
+            ui.game_left.configure(text=self.format_time(left),text_color=ui.TEXT if left else ui.RED)
+            ui.games.limit.configure(text=tr("Bugün  ·  ", 'Today  ·  ') + self.format_time(self.games.daily_limit))
+            ui.status_label.configure(text=status, text_color=color)
         self.root.after(500, self.update)
 
         self.decisions.update(self.wait_unlock)

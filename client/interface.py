@@ -180,8 +180,11 @@ class GuardianInterface:
         title = game or tr("Oyun açık değil", 'No game running')
         self.game_name.configure(text=title[:29]+"…" if len(title)>30 else title)
         self.session.configure(text=(f'Elapsed   {elapsed}' if EN else f"Geçen süre   {elapsed}") if game else tr("Oyun sayacı beklemede", 'Game timer on standby'))
-        state = {MINT:tr("Takip aktif", 'Tracking'), self.ORANGE:tr("Boşta", 'Idle'), LILAC:tr("Oyun modu", 'Gaming'), self.RED:tr("Süre doldu", 'Time is up')}[color]
+        state = self.badge_text(color)
         self.badge.configure(text="●   "+state,text_color=color,fg_color=mix(BG,color,.13))
+
+    def badge_text(self, color):
+        return {MINT:tr("Takip aktif", 'Tracking'), self.ORANGE:tr("Boşta", 'Idle'), LILAC:tr("Oyun modu", 'Gaming'), self.RED:tr("Süre doldu", 'Time is up')}[color]
 
     def animate(self):
         age = time.monotonic()-self.start

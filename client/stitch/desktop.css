@@ -31,3 +31,11 @@ html{background:#080f1d;color-scheme:dark}
 button:disabled{opacity:.5;cursor:default}
 @media(max-height:850px){#shell{gap:12px;padding-top:14px;padding-bottom:14px}#shell>main article{padding:16px;gap:12px}#shell .aspect-square{max-width:min(38vh,310px)}}
 @media(min-width:790px) and (max-width:1023px){#shell main.grid,#shell main>.grid{grid-template-columns:repeat(2,minmax(0,1fr))}#shell{padding-inline:18px}#shell>header{gap:8px}}
+
+/* Keep the gradient, but avoid rotating a blurred screen-sized surface. */
+.ambient-orbit{animation:none!important;filter:none!important;will-change:auto!important}
+.card-pulse-mint,.card-pulse-lilac,.dot-pulse{animation:none!important}
+.card-pulse-mint{box-shadow:0 12px 36px -14px #5ee7c344}
+.card-pulse-lilac{box-shadow:0 12px 36px -14px #b7a1ff55}
+.dial-arc,.dial-knob,.dial-sec-ring{transition:none!important}
+.quiet *{animation:none!important;transition:none!important}

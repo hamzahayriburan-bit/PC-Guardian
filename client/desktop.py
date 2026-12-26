@@ -47,6 +47,8 @@ class Desktop:
         self.ready = self.visible = self.closed = False
         self.gaming = False
         self.previous = None
+        self.hidden = self.quiet = None
+        self.next_snapshot = 0
         v.CoreWebView2InitializationCompleted += self.initialized
         handle = v.Handle.ToInt32()
         ctypes.windll.user32.SetParent(handle, self.host.winfo_id())
@@ -100,7 +102,18 @@ class Desktop:
                 self.handle(self.events.get())
                 if self.closed:
                     return
-            if self.ready and (not self.visible or self.root.state() not in ("withdrawn","iconic")):
+            hidden = self.visible and self.root.state() in ("withdrawn", "iconic")
+            if self.ready:
+                quiet = hidden or (not self.admin and (bool(self.app.game) or self.app.wait_unlock))
+                if quiet != self.quiet:
+                    self.core.PostWebMessageAsJson(json.dumps(dict(quiet=quiet)))
+                    self.quiet = quiet
+                if hidden != self.hidden:
+                    self.view.Visible = not hidden
+                    self.hidden = hidden
+                    self.next_snapshot = 0
+            if self.ready and not hidden and time.monotonic() >= self.next_snapshot:
+                self.next_snapshot = time.monotonic() + (0.28 if self.admin else 0.45)
                 payload = json.dumps(self.snapshot())
                 if payload != self.previous:
                     self.core.PostWebMessageAsJson(payload)
@@ -109,7 +122,7 @@ class Desktop:
             logging.exception("Desktop event")
             if self.closed:
                 return
-        self.root.after(160, self.poll)
+        self.root.after(400 if self.hidden else 100, self.poll)
 
     def snapshot(self):
         a = self.app
@@ -139,14 +152,14 @@ class Desktop:
                         online=bool(snap), day=snap.get("day",""), busy=bool(a.pending or a.busy not in (False,"status")),
                         startup=bool(a.auto.get()), connection=summary,
                         days=a.monitor.days if a.monitor else [], events=a.monitor.events if a.monitor else [])
-        color = ui.status_label.cget("text_color")
+        color = a.display_color
         timers = dict(everydayTotal=a.tracker.daily_limit, everydayLeft=a.tracker.get_remaining(),
                       gamingTotal=a.games.daily_limit, gamingLeft=a.games.get_remaining(),
                       gamingElapsed=int(time.monotonic()-a.game_start) if a.game else 0,
                       mode="gaming" if color==ui.ACCENT else "everyday" if color==ui.GREEN else "idle")
-        return dict(data, timers=timers, status=text(ui.status_label), used=text(ui.used_label),
-                    badge=text(ui.badge).strip("● "), game=a.game, startup=bool(ui.startup.get()),
-                    remote=bool(a.server), remoteLabel=text(ui.remote), ask=text(ui.ask),
+        return dict(data, timers=timers, status=a.display_status, used=a.format_time(a.tracker.get_used()),
+                    badge=ui.badge_text(color), game=a.game, startup=bool(ui.startup.get()),
+                    remote=bool(a.server), remoteLabel=text(ui.remote), ask=a.request_label,
                     requests=dict(everyday=[a.tracker.requested,a.tracker.reason],
                                   gaming=[a.games.requested,a.games.reason]))
 

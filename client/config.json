@@ -1,6 +1,6 @@
 {
     "app_name": "PC Guardian",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "daily_limit_minutes": 180,
     "game_limit_minutes": 120,
     "idle_limit_seconds": 300,

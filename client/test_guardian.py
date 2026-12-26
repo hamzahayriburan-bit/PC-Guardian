@@ -38,7 +38,7 @@ class Tests(unittest.TestCase):
 
     def test_games(self):
         for exe in ["CS2.EXE", "re3.exe", "ROBLOXPLAYERBETA.EXE", "Windows10Universal.exe"]:
-            with patch("psutil.process_iter", return_value=[Mock(info={"name": exe})]):
+            with patch("activity.process_names", side_effect=OSError), patch("psutil.process_iter", return_value=[Mock(info={"name": exe})]):
                 self.assertEqual(activity.running_game(main.load_config()["games"]),
                                  {k.lower(): v for k, v in main.load_config()["games"].items()}[exe.lower()])
 
@@ -129,7 +129,7 @@ class Tests(unittest.TestCase):
 
     def test_library(self):
         process = Mock(pid=42, info={"name": "sample.exe"})
-        with patch("psutil.process_iter", return_value=[process]), patch("activity.window_pids", return_value={42}):
+        with patch("activity.process_names", side_effect=OSError), patch("psutil.process_iter", return_value=[process]), patch("activity.window_pids", return_value={42}):
             for path, expected in [
                 ("D:/Steam/steamapps/common/New Game/bin/sample.exe", "New Game"),
                 ("C:/XboxGames/Racing/Content/sample.exe", "Racing"),
@@ -139,6 +139,15 @@ class Tests(unittest.TestCase):
             ]:
                 process.exe.return_value = path
                 self.assertEqual(activity.running_game({}), expected)
+
+    def test_native_names(self):
+        with patch("activity.process_names", return_value={42:"ROBLOXPLAYERBETA.EXE"}):
+            self.assertEqual(activity.running_game({"RobloxPlayerBeta.exe":"Roblox"}), "Roblox")
+
+    def test_native_library(self):
+        with patch("activity.process_names", return_value={42:"game.exe"}), patch("activity.window_pids",return_value={42}), patch("psutil.Process") as proc:
+            proc.return_value.exe.return_value = "D:/Steam/steamapps/common/Sample/game.exe"
+            self.assertEqual(activity.running_game({}), "Sample")
 
     def test_real_process(self):
         import psutil

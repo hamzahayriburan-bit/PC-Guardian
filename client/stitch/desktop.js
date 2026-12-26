@@ -1,5 +1,29 @@
 const send=(action,data={})=>window.chrome.webview.postMessage({action,...data});
 window.onerror=(message,file,line)=>send('error',{message:String(message),line});
+// Sleep entirely between visible effects. Click particles have a separate short lifetime.
+window.manageEffects=(state,paint,ripples,particles,reduced)=>{
+ let timer=0, nextSnow=0, dirtySnow=true, dirtyFx=false;
+ const schedule=()=>{
+  clearTimeout(timer);
+  const active=!document.hidden && !document.documentElement.classList.contains('quiet');
+  const snow=active && state.snowOn && !reduced;
+  const fx=active && (ripples.length || particles.length);
+  const now=performance.now();
+  if(!active){ripples.length=particles.length=0}
+  const refresh=dirtySnow || (snow && now>=nextSnow);
+  if(refresh || fx || dirtyFx){
+   paint(refresh,fx || dirtyFx);
+   if(refresh) nextSnow=now+80;
+   dirtySnow=false; dirtyFx=!!fx;
+  }
+  if(fx || snow)timer=setTimeout(schedule,fx?32:Math.max(1,Math.ceil(nextSnow-performance.now())));
+ };
+ const reset=()=>{dirtySnow=true;schedule()};
+ for(const event of ['snowchange','resize','performancechange'])window.addEventListener(event,reset);
+ document.addEventListener('visibilitychange',reset);
+ document.addEventListener('pointerdown',schedule);
+ schedule();
+};
 window.mount=({state,render,showToast,fmtClock})=>{
  const $=id=>document.getElementById(id), all=q=>document.querySelectorAll(q);
  const click=(id,fn)=>$(id).onclick=fn;
@@ -141,6 +165,11 @@ window.mount=({state,render,showToast,fmtClock})=>{
   text('lang-label',t('EN','TR'));
  }
  window.chrome.webview.addEventListener('message',e=>{
+  if('quiet' in e.data){
+   document.documentElement.classList.toggle('quiet',e.data.quiet);
+   window.dispatchEvent(new Event('performancechange'));
+   return;
+  }
   if(e.data.pairing){
    const box=$('pair'), [ip,code]=box.querySelectorAll('pre');
    box.querySelector('h2').textContent=t('Yerel ağ bağlantısı','Local network');
@@ -153,7 +182,7 @@ window.mount=({state,render,showToast,fmtClock})=>{
   live=e.data;lang=state.lang=live.lang;
   if(prev&&prev!==live.update)showToast(live.update);
   prev=live.update;
-  draw();send('painted');
+  draw();if(!window.painted){window.painted=true;send('painted')}
  });
  send('ready');
 };

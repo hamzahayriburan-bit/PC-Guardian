@@ -135,7 +135,10 @@
       function buildTicks(groupId, activeColor, inactiveColor, fraction) {
         const g = document.getElementById(groupId);
         if (!g) return;
-        g.innerHTML = '';
+        const key = activeColor + ':' + Math.floor(fraction * 60);
+        if (g.dataset.ticks === key) return;
+        g.dataset.ticks = key;
+        g.replaceChildren();
         const total = 60;
         for (let i = 0; i <= total; i++) {
           const deg = 135 + (270 * i) / total;
@@ -259,7 +262,7 @@
       updateSnowBtn();
       if (btnSnow) {
         btnSnow.addEventListener('click', () => {
-          state.snowOn = !state.snowOn; localStorage.snow=state.snowOn?'on':'off';
+          state.snowOn = !state.snowOn; localStorage.snow=state.snowOn?'on':'off'; window.dispatchEvent(new Event('snowchange'));
           updateSnowBtn();
         });
       }
@@ -269,12 +272,12 @@
         const fCtx = fxCanvas.getContext('2d');
         let width = window.innerWidth;
         let height = window.innerHeight;
-        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let dpr = 1;
 
         function resizeCanvases() {
           width = window.innerWidth;
           height = window.innerHeight;
-          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          dpr = 1;
           [snowCanvas, fxCanvas].forEach((c) => {
             c.width = Math.floor(width * dpr);
             c.height = Math.floor(height * dpr);
@@ -368,14 +371,15 @@
           return { dlg, cvs, ctx: cvs.getContext('2d'), flakes: dFlakes };
         });
 
-        function animate() {
+        function animate(snow, fx) {
+          if (snow) {
           sCtx.clearRect(0, 0, width, height);
           if (state.snowOn && !prefersReducedMotion) {
             for (let i = 0; i < flakes.length; i++) {
               const f = flakes[i];
               f.swayPhase += f.swaySpeed;
               f.x += f.vx + Math.sin(f.swayPhase) * 0.35;
-              f.y += f.vy;
+              f.y += f.vy * 3;
 
               if (f.y > height + 8) { f.y = -8; f.x = Math.random() * width; }
               if (f.x > width + 8) f.x = -8;
@@ -408,7 +412,7 @@
                 const df = layer.flakes[j];
                 df.swayPhase += 0.018;
                 df.x += df.vx + Math.sin(df.swayPhase) * 0.28;
-                df.y += df.vy;
+                df.y += df.vy * 3;
                 if (df.y > dh + 6) { df.y = -6; df.x = Math.random() * dw; }
                 if (df.x > dw + 6) df.x = -6;
                 if (df.x < -6) df.x = dw + 6;
@@ -422,6 +426,8 @@
             }
           }
 
+          }
+          if (!fx) return;
           fCtx.clearRect(0, 0, width, height);
           for (let i = ripples.length - 1; i >= 0; i--) {
             const rp = ripples[i];
@@ -459,9 +465,8 @@
             }
           }
 
-          requestAnimationFrame(animate);
         }
 
-        requestAnimationFrame(animate);
+        window.manageEffects(state, animate, ripples, particles, prefersReducedMotion);
       }
     })();
