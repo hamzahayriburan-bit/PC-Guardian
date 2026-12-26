@@ -8,6 +8,40 @@ import 'package:guardian_mobile/main.dart' as app;
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('APNs delayed token, timeout and native rejection', () async {
+    int steps = 0;
+    await alerts.waitForApple(
+      () async => ++steps == 3 ? 'token' : null,
+      () async => null,
+      tries: 3,
+      interval: Duration.zero,
+    );
+    await expectLater(
+      alerts.waitForApple(
+        () async => null,
+        () async => 'aps-environment',
+        interval: Duration.zero,
+      ),
+      throwsA(
+        isA<StateError>().having(
+          (e) => e.message,
+          'detail',
+          contains('aps-environment'),
+        ),
+      ),
+    );
+    await expectLater(
+      alerts.waitForApple(
+        () async => null,
+        () async => null,
+        tries: 1,
+        interval: Duration.zero,
+      ),
+      throwsA(
+        isA<StateError>().having((e) => e.message, 'timeout', 'APNs timeout'),
+      ),
+    );
+  });
   test('Notification decisions are restricted to a specific request', () {
     final m = {'game': 'true', 'id': 'a' * 32, 'minutes': '15'};
     expect(alerts.decision(m, 'approve')['action'], 'game_approve:${m["id"]}');

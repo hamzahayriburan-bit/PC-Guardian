@@ -58,11 +58,38 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
     } catch (e) {
       if (mounted) {
         final message = e is StateError ? e.message : 'FCM / PC Guardian 3.0.1';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${t("Bildirim ayarı kaydedilemedi", "Notification setup failed")} · $message',
+        final hint = message.startsWith('Bundle ID')
+            ? t(
+                'İmzalama sırasında uygulama kimliği değişmiş. Firebase ile aynı kimliği kullan.',
+                'Sign with the same bundle ID as Firebase.',
+              )
+            : message == 'APNs timeout'
+            ? t(
+                'Apple kaydı 20 saniyede tamamlanmadı. İnternet bağlantısını kontrol edip yeniden dene.',
+                'No APNs token after 20 seconds. Check connectivity and retry.',
+              )
+            : message.startsWith('APNs')
+            ? t(
+                'Apple Developer profilinde Push Notifications ve imzada aps-environment yetkisini kontrol et.',
+                'Check Push Notifications in your provisioning profile and aps-environment in the app signature.',
+              )
+            : '';
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            scrollable: true,
+            title: Text(
+              t('Bildirim ayarı kaydedilemedi', 'Notification setup failed'),
             ),
+            content: SelectableText(
+              [message, hint].where((s) => s.isNotEmpty).join('\n\n'),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(t('Tamam', 'OK')),
+              ),
+            ],
           ),
         );
       }

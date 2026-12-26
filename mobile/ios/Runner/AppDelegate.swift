@@ -7,6 +7,16 @@ import UserNotifications
   private var bridge: FlutterMethodChannel?
   private var pending: [String:String]?
   private var listening = false
+  private var registrationFailure: String?
+  override func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+    let e = error as NSError
+    registrationFailure = "\(e.domain) (\(e.code)) · \(e.localizedDescription)"
+    super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
+  }
+  override func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    registrationFailure = nil
+    super.application(application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+  }
 
   override func application(_ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
@@ -24,6 +34,16 @@ import UserNotifications
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin:"GuardianDecisions") else { return }
     bridge = FlutterMethodChannel(name:"pcguardian/actions",binaryMessenger:registrar.messenger())
     bridge?.setMethodCallHandler { [weak self] call, result in
+      if call.method == "registerAPNs" {
+        self?.registrationFailure = nil
+        UIApplication.shared.registerForRemoteNotifications()
+        result(Bundle.main.bundleIdentifier)
+        return
+      }
+      if call.method == "apnsFailure" {
+        result(self?.registrationFailure)
+        return
+      }
       guard call.method == "ready" else { result(FlutterMethodNotImplemented);return }
       self?.listening = true
       result(self?.pending)

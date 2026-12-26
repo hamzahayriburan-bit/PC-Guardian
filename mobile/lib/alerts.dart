@@ -167,6 +167,21 @@ Future<bool> enabled(Device d) async {
   return r != null && r['code'] == d.code;
 }
 
+Future<void> waitForApple(
+  Future<String?> Function() token,
+  Future<String?> Function() failure, {
+  int tries = 40,
+  Duration interval = const Duration(milliseconds: 500),
+}) async {
+  for (var i = 0; i < tries; i++) {
+    if ((await token())?.isNotEmpty == true) return;
+    final error = await failure();
+    if (error != null) throw StateError('APNs · $error');
+    await Future<void>.delayed(interval);
+  }
+  if ((await token())?.isNotEmpty != true) throw StateError('APNs timeout');
+}
+
 Future<void> toggleAlerts(Device d, bool on) async {
   if (!ready) throw StateError('Firebase');
   final r = jsonDecode(await vault.read(key: slot) ?? 'null');
@@ -178,10 +193,14 @@ Future<void> toggleAlerts(Device d, bool on) async {
       throw StateError('permission');
     }
     if (Platform.isIOS) {
-      for (int i = 0; i < 12 && await f.getAPNSToken() == null; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 500));
+      final bundle = await channel.invokeMethod<String>('registerAPNs');
+      if (bundle != 'com.pcguardian.guardianMobile') {
+        throw StateError('Bundle ID · $bundle ≠ com.pcguardian.guardianMobile');
       }
-      if (await f.getAPNSToken() == null) throw StateError('APNs');
+      await waitForApple(
+        f.getAPNSToken,
+        () => channel.invokeMethod<String>('apnsFailure'),
+      );
     }
     // ignore: deprecated_member_use
     final token = await f.getToken();
