@@ -1,4 +1,5 @@
 """Request a normal close only for known game windows in this desktop."""
+from language import EN, tr
 import ctypes
 from ctypes import wintypes as w
 import time
@@ -70,9 +71,9 @@ class GameEnd:
             return ""
         seconds = self.games.grace()
         if seconds:
-            return f"Kaydetmek için {seconds//60:02}:{seconds%60:02} kaldı"
+            return (f'Save your progress in {seconds // 60:02}:{seconds % 60:02}' if EN else f"Kaydetmek için {seconds//60:02}:{seconds%60:02} kaldı")
         if locked:
-            return "Oyun süresi doldu"
+            return tr("Oyun süresi doldu", 'Game time is up')
         now = time.monotonic()
         if now - self.last_check >= 1:
             self.last_check = now
@@ -80,5 +81,5 @@ class GameEnd:
                 if identity not in self.sent:
                     self.sent[identity] = request_close(identity, handle)
         if any(self.sent.values()):
-            return "Kapatma istendi · Oyunu kontrol et"
-        return "Süre doldu · Oyunu kapat"
+            return tr("Kapatma istendi · Oyunu kontrol et", 'Close requested · Check your game')
+        return tr("Süre doldu · Oyunu kapat", 'Time is up · Close your game')

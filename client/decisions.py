@@ -1,3 +1,4 @@
+from language import EN, tr
 from collections import deque
 import winsound
 import customtkinter as ctk
@@ -11,10 +12,10 @@ class DecisionNotices:
         self.window = None
 
     def enqueue(self, gaming, accepted, minutes, reply=""):
-        category = "Oyun" if gaming else "Normal kullanım"
-        title = "Talebin kabul edildi" if accepted else "Talebin reddedildi"
-        detail = (f"{minutes} dakika ek süre verildi." if accepted
-                  else f"{minutes} dakikalık talebin için süre eklenmedi.")
+        category = tr("Oyun", 'Gaming') if gaming else tr("Normal kullanım", 'Everyday use')
+        title = tr("Talebin kabul edildi", 'Request approved') if accepted else tr("Talebin reddedildi", 'Request declined')
+        detail = ((f'You received {minutes} extra minutes.' if EN else f"{minutes} dakika ek süre verildi.") if accepted
+                  else (f'No time was added for your {minutes}-minute request.' if EN else f"{minutes} dakikalık talebin için süre eklenmedi."))
         self.pending.append((category, title, detail, accepted, reply))
 
     def update(self, locked):
@@ -28,7 +29,7 @@ class DecisionNotices:
         self.current = self.pending.popleft()
         category, title, detail, accepted, reply = self.current
         win = self.window = ctk.CTkToplevel(self.root)
-        win.title("PC Guardian · Ek süre")
+        win.title(tr("PC Guardian · Ek süre", 'PC Guardian · Extra time'))
         win.configure(fg_color="#101827")
         win.protocol("WM_DELETE_WINDOW", self.dismiss)
         win.attributes("-topmost", True)
@@ -48,7 +49,7 @@ class DecisionNotices:
             self.message.pack(fill="x", padx=20, pady=4)
             self.message.insert("1.0", reply)
             self.message.configure(state="disabled")
-        ctk.CTkButton(win, text="Tamam", command=self.dismiss, height=34,
+        ctk.CTkButton(win, text=tr("Tamam", 'OK'), command=self.dismiss, height=34,
                       fg_color=color, text_color="#101827", hover_color="#D1DEF3").pack(pady=12)
         win.lift()
         win.after(20000 if reply else 12000, self.dismiss)

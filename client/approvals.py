@@ -1,4 +1,5 @@
 """Actionable extra-time requests, independent of the dashboard's selected tab."""
+from language import EN, tr
 import winsound
 import customtkinter as ctk
 
@@ -59,19 +60,19 @@ class Requests:
             return
         if self.admin.pending or self.admin.busy not in (False, "status"):
             if self.window:
-                self.hint.configure(text="İşlem sürüyor. Birazdan tekrar deneyin.")
+                self.hint.configure(text=tr("İşlem sürüyor. Birazdan tekrar deneyin.", 'Working. Try again shortly.'))
             return
         gaming, minutes, reason = self.active[ident]
         reply = self.fields[ident].get() if ident in self.fields else self.drafts.get(ident,"")
         if len(reply) > 160:
             self.reopen(ident)
-            self.hint.configure(text="Mesaj en fazla 160 karakter olabilir.")
+            self.hint.configure(text=tr("Mesaj en fazla 160 karakter olabilir.", 'Messages may contain up to 160 characters.'))
             return
         self.sending = ident
         for button in self.buttons.values():
             button.configure(state="disabled")
         if self.window:
-            self.hint.configure(text="Yanıt gönderiliyor…")
+            self.hint.configure(text=tr("Yanıt gönderiliyor…", 'Sending reply…'))
         self.admin.call(action, minutes, gaming, ident, reply.strip())
 
     def draw(self):
@@ -80,7 +81,7 @@ class Requests:
         if not items:
             return
         win = self.window = ctk.CTkToplevel(self.admin.root)
-        win.title("PC Guardian · Ek süre talebi")
+        win.title(tr("PC Guardian · Ek süre talebi", 'PC Guardian · Time request'))
         win.configure(fg_color="#0C101B")
         win.protocol("WM_DELETE_WINDOW", self.later)
         win.attributes("-topmost", True)
@@ -88,24 +89,24 @@ class Requests:
         x = max(0, win.winfo_screenwidth()-width-35)
         y = max(0, win.winfo_screenheight()-height-105)
         win.geometry(f"{width}x{height}+{x}+{y}")
-        ctk.CTkLabel(win, text=f"Ek süre talebi   ·   {self.admin.credentials[0]}",
+        ctk.CTkLabel(win, text=(f'Time request   ·   {self.admin.credentials[0]}' if EN else f"Ek süre talebi   ·   {self.admin.credentials[0]}"),
                      font=("Segoe UI", 17, "bold")).pack(pady=(13,5))
         for ident, (gaming, minutes, reason) in items:
             card = ctk.CTkFrame(win, fg_color="#1E2038" if gaming else "#152837", corner_radius=14)
             card.pack(fill="x", padx=18, pady=5)
-            category = "Oyun" if gaming else "Normal kullanım"
-            ctk.CTkLabel(card, text=f"{category}   ·   +{minutes} dakika",
+            category = tr("Oyun", 'Gaming') if gaming else tr("Normal kullanım", 'Everyday use')
+            ctk.CTkLabel(card, text=(f"{category}   ·   +{minutes} min" if EN else f"{category}   ·   +{minutes} dakika"),
                           font=("Segoe UI", 17, "bold")).pack(pady=(8,4))
             body = ctk.CTkTextbox(card, height=81, wrap="word", font=("Segoe UI",14))
             body.pack(fill="x", padx=12, pady=(0,6))
-            body.insert("1.0", reason or "Neden belirtilmedi.")
+            body.insert("1.0", reason or tr("Neden belirtilmedi.", 'No reason given.'))
             body.configure(state="disabled")
             field = self.fields[ident] = ctk.CTkEntry(card, height=34,
-                placeholder_text="Yanıtın (isteğe bağlı, en fazla 160 karakter)")
+                placeholder_text=tr("Yanıtın (isteğe bağlı, en fazla 160 karakter)", 'Reply (optional, up to 160 characters)'))
             field.pack(fill="x", padx=12, pady=(0,5))
             if self.drafts.get(ident):
                 field.insert(0,self.drafts[ident])
-            for action, title, color in (("approve","Kabul et","#54E4C1"),("reject","Reddet","#FF9C99")):
+            for action, title, color in (("approve",tr("Kabul et", 'Approve'),"#54E4C1"),("reject",tr("Reddet", 'Decline'),"#FF9C99")):
                 button = ctk.CTkButton(card, text=title, fg_color=color, text_color="#0C101B",
                                        hover_color="#D2D9F1", height=37, width=150,
                                        command=lambda i=ident,a=action:self.decide(i,a))
@@ -113,6 +114,6 @@ class Requests:
                 self.buttons[ident,action] = button
                 if self.sending:
                     button.configure(state="disabled")
-        self.hint = ctk.CTkLabel(win, text="X ile kapatırsan talep panelde bekler.",text_color="#A0ADC5")
+        self.hint = ctk.CTkLabel(win, text=tr("X ile kapatırsan talep panelde bekler.", 'Closing with X keeps the request in the panel.'),text_color="#A0ADC5")
         self.hint.pack(pady=4)
         win.lift()

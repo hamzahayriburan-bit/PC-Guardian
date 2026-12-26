@@ -1,3 +1,4 @@
+from language import EN, tr
 import json
 import sys
 import logging
@@ -81,23 +82,23 @@ class PCGuardian:
 
     def ask_time(self, game_only=False):
         if not self.server:
-            messagebox.showinfo("PC Guardian", "Önce uzaktan yönetimi kurun.", parent=self.root)
+            messagebox.showinfo("PC Guardian", tr("Önce uzaktan yönetimi kurun.", 'Set up remote control first.'), parent=self.root)
             return
         if getattr(self, "request_form", None) and self.request_form.winfo_exists():
             self.request_form.lift()
             return
         win = self.request_form = ctk.CTkToplevel(self.root)
-        win.title("PC Guardian · Ek süre iste")
+        win.title(tr("PC Guardian · Ek süre iste", 'PC Guardian · Request time'))
         win.geometry("440x400")
         win.configure(fg_color="#101827")
         win.attributes("-topmost", True)
-        ctk.CTkLabel(win, text="Ek süre iste", font=("Segoe UI",22,"bold")).pack(pady=14)
-        mode = ctk.CTkSegmentedButton(win, values=["Normal kullanım","Oyun"], height=34)
+        ctk.CTkLabel(win, text=tr("Ek süre iste", 'Request time'), font=("Segoe UI",22,"bold")).pack(pady=14)
+        mode = ctk.CTkSegmentedButton(win, values=[tr("Normal kullanım", 'Everyday use'),tr("Oyun", 'Gaming')], height=34)
         mode.pack(fill="x", padx=26)
-        mode.set("Oyun" if game_only or self.game else "Normal kullanım")
-        minutes = ctk.CTkEntry(win, placeholder_text="Dakika", height=36)
+        mode.set(tr("Oyun", 'Gaming') if game_only or self.game else tr("Normal kullanım", 'Everyday use'))
+        minutes = ctk.CTkEntry(win, placeholder_text=tr("Dakika","Minutes"), height=36)
         minutes.pack(fill="x", padx=26, pady=12)
-        hint = ctk.CTkLabel(win, text="Neden ek süre istiyorsun?  ·  İsteğe bağlı, 160 karakter")
+        hint = ctk.CTkLabel(win, text=tr("Neden ek süre istiyorsun?  ·  İsteğe bağlı, 160 karakter", 'Why do you need more time?  ·  Optional, 160 characters'))
         hint.pack()
         note = ctk.CTkTextbox(win, height=84, wrap="word", font=("Segoe UI",14))
         note.pack(fill="x", padx=26, pady=5)
@@ -108,7 +109,7 @@ class PCGuardian:
             nonlocal target
             if target:
                 drafts[target] = minutes.get(), note.get("1.0","end-1c")
-            target = self.games if value == "Oyun" else self.tracker
+            target = self.games if value == tr("Oyun", 'Gaming') else self.tracker
             amount, reason = drafts[target]
             minutes.delete(0,"end")
             minutes.insert(0,amount)
@@ -122,7 +123,7 @@ class PCGuardian:
                 if not withdraw and not 1 <= amount <= 1440:
                     raise ValueError()
             except ValueError:
-                hint.configure(text="1–1440 arasında tam dakika gir.", text_color="#FFC270")
+                hint.configure(text=tr("1–1440 arasında tam dakika gir.", 'Enter a whole number from 1 to 1440.'), text_color="#FFC270")
                 return
             try:
                 target.ask(amount, note.get("1.0","end-1c"))
@@ -131,9 +132,9 @@ class PCGuardian:
                 return
             win.destroy()
 
-        ctk.CTkButton(win,text="Talebi gönder",command=submit, height=36,
+        ctk.CTkButton(win,text=tr("Talebi gönder", 'Send request'),command=submit, height=36,
                       fg_color="#54E4C1", text_color="#101827").pack(fill="x",padx=26,pady=8)
-        cancel = ctk.CTkButton(win,text="Bekleyen talebi geri çek",fg_color="#344159",
+        cancel = ctk.CTkButton(win,text=tr("Bekleyen talebi geri çek", 'Withdraw pending request'),fg_color="#344159",
                                command=lambda: submit(True))
         cancel.pack(fill="x",padx=26)
         mode.configure(command=select)
@@ -170,7 +171,7 @@ class PCGuardian:
                 self.ui.startup.select()
             else:
                 self.ui.startup.deselect()
-            messagebox.showerror("Windows başlangıcı", str(exc), parent=self.root)
+            messagebox.showerror(tr("Windows başlangıcı", 'Windows startup'), str(exc), parent=self.root)
 
     @staticmethod
     def format_time(seconds):
@@ -196,7 +197,7 @@ class PCGuardian:
 
         self.bridge.poll(self.budgets)
         requested = self.tracker.requested or self.games.requested
-        self.ui.ask.configure(text="Talebi düzenle" if requested else "Ek süre iste")
+        self.ui.ask.configure(text=tr("Talebi düzenle", 'Edit request') if requested else tr("Ek süre iste", 'Request time'))
         left = self.games.get_remaining()
         end_status = self.end.tick(bool(game), self.wait_unlock)
         self.game_warned = {m for m in self.game_warned if left <= m * 60}
@@ -212,9 +213,9 @@ class PCGuardian:
                 self.wait_unlock = windows.lock()
                 self.lock_failed = not self.wait_unlock
                 if self.lock_failed:
-                    logging.error("Windows kilit isteğini kabul etmedi.")
+                    logging.error(tr("Windows kilit isteğini kabul etmedi.", 'Windows rejected the lock request.'))
         self.warned = {m for m in self.warned if remaining <= m * 60}
-        self.ui.limit.configure(text="Bugün  ·  " + self.format_time(self.tracker.daily_limit))
+        self.ui.limit.configure(text=tr("Bugün  ·  ", 'Today  ·  ') + self.format_time(self.tracker.daily_limit))
         used = self.tracker.get_used()
         ui = self.ui
         ui.timer_label.configure(text=self.format_time(remaining))
@@ -228,20 +229,20 @@ class PCGuardian:
         if game and not left:
             status, color = end_status, ui.RED
         elif not remaining and not game:
-            status = "Süre doldu · Kilit isteği başarısız" if self.lock_failed else "Günlük kullanım süresi tamamlandı"
+            status = tr("Süre doldu · Kilit isteği başarısız", 'Time is up · Lock failed') if self.lock_failed else tr("Günlük kullanım süresi tamamlandı", 'Daily allowance used up')
             color = ui.RED
         elif self.wait_unlock:
-            status, color = "Windows kilitli · Sayaç duraklatıldı", ui.ORANGE
+            status, color = tr("Windows kilitli · Sayaç duraklatıldı", 'Windows locked · Timer paused'), ui.ORANGE
         elif not active:
-            status, color = "Boşta · Sayaçlar duraklatıldı", ui.ORANGE
+            status, color = tr("Boşta · Sayaçlar duraklatıldı", 'Idle · Timers paused'), ui.ORANGE
         elif game:
-            status, color = "Oyun modu  ·  Normal süre duraklatıldı", ui.ACCENT
+            status, color = tr("Oyun modu  ·  Normal süre duraklatıldı", 'Gaming  ·  Everyday timer paused'), ui.ACCENT
         else:
-            status, color = "Aktif · Süre sayılıyor", ui.GREEN
+            status, color = tr("Aktif · Süre sayılıyor", 'Active · Counting down'), ui.GREEN
         ui.refresh(1-remaining/max(1,self.tracker.daily_limit), color, game, elapsed,
                    left/max(1,self.games.daily_limit))
         ui.game_left.configure(text=self.format_time(left),text_color=ui.TEXT if left else ui.RED)
-        ui.games.limit.configure(text="Bugün  ·  " + self.format_time(self.games.daily_limit))
+        ui.games.limit.configure(text=tr("Bugün  ·  ", 'Today  ·  ') + self.format_time(self.games.daily_limit))
         ui.status_label.configure(text=status, text_color=color)
         self.root.after(500, self.update)
 
@@ -258,23 +259,23 @@ class PCGuardian:
         if game and not left and not self.game_expired:
             self.game_expired = True
             self.notice = ctk.CTkToplevel(self.root)
-            self.notice.title("PC Guardian · Oyun süren doldu")
+            self.notice.title(tr("PC Guardian · Oyun süren doldu", 'PC Guardian · Game time is up'))
             self.notice.geometry("430x205")
             self.notice.attributes("-topmost", True)
             self.countdown = ctk.CTkLabel(self.notice, text=end_status,
                                           font=("Segoe UI", 19, "bold"), text_color=ui.ORANGE)
             self.countdown.pack(pady=(20, 8))
-            ctk.CTkLabel(self.notice, text="İlerlemeni kaydet. Süre sonunda desteklenen oyunlara\n"
-                         "kapatma isteği gönderilir.").pack(pady=5)
-            ctk.CTkButton(self.notice, text="Ek oyun süresi iste", command=lambda: self.ask_time(True)).pack(pady=14)
+            ctk.CTkLabel(self.notice, text=tr("İlerlemeni kaydet. Süre sonunda desteklenen oyunlara\n"
+                         "kapatma isteği gönderilir.", 'Save your progress. Supported games will be asked\nto close when the countdown ends.')).pack(pady=5)
+            ctk.CTkButton(self.notice, text=tr("Ek oyun süresi iste", 'Request game time'), command=lambda: self.ask_time(True)).pack(pady=14)
             self.notice.after(2500, self.release_notice)
         current = left if game else remaining
         warned = self.game_warned if game else self.warned
         due = {m for m in self.config["warning_minutes"] if 0 < current <= m * 60}
         if due - warned:
             warned.update(due)
-            label = "Oyun" if game else "Normal kullanım"
-            messagebox.showwarning("PC Guardian", f"{label} · Kalan süre {self.format_time(current)}",
+            label = tr("Oyun", 'Gaming') if game else tr("Normal kullanım", 'Everyday use')
+            messagebox.showwarning("PC Guardian", (f'{label} · Time left {self.format_time(current)}' if EN else f"{label} · Kalan süre {self.format_time(current)}"),
                                    parent=self.root)
 
     def release_notice(self):
@@ -304,7 +305,7 @@ def start():
     if not mutex:
         raise ctypes.WinError(ctypes.get_last_error())
     if ctypes.get_last_error() == 183:
-        messagebox.showinfo("PC Guardian", "PC Guardian zaten açık.")
+        messagebox.showinfo("PC Guardian", tr("PC Guardian zaten açık.", 'PC Guardian is already running.'))
         return
     try:
         tracker.DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -314,18 +315,18 @@ def start():
         try:
             app.tray = tray.Tray(app, BASE_DIR / "guardian.ico")
         except Exception:
-            logging.exception("Sistem tepsisi kullanılamıyor")
+            logging.exception(tr("Sistem tepsisi kullanılamıyor", 'System tray unavailable'))
 
         def report(*error):
-            logging.error("Arayüz hatası", exc_info=error)
-            messagebox.showerror("PC Guardian", "Takip kesintiye uğradı. Uygulamayı yeniden açın.",
+            logging.error(tr("Arayüz hatası", 'Interface error'), exc_info=error)
+            messagebox.showerror("PC Guardian", tr("Takip kesintiye uğradı. Uygulamayı yeniden açın.", 'Tracking interrupted. Reopen the application.'),
                                  parent=app.root)
             app.root.destroy()
 
         app.root.report_callback_exception = report
         app.run()
     except Exception as exc:
-        logging.exception("Başlatma hatası")
+        logging.exception(tr("Başlatma hatası", 'Startup error'))
         messagebox.showerror("PC Guardian", str(exc))
     finally:
         kernel.CloseHandle(ctypes.c_void_p(mutex))
@@ -362,6 +363,14 @@ def self_test():
 
 
 if __name__ == "__main__":
+    import updates
+    if sys.argv[1:] == ["--check-feed"]:
+        try:
+            updates.verify(updates.fetch("latest.json"))
+        except Exception:
+            sys.exit(2)
+        sys.exit(0)
+    updates.redirect()
     if Path(sys.executable).stem == "Yonetici" or "--admin" in sys.argv:
         admin = panel.Admin()
         if "--self-test" in sys.argv:

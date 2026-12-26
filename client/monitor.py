@@ -1,3 +1,4 @@
+from language import EN, tr
 import json
 import logging
 import time
@@ -40,12 +41,12 @@ class Monitor:
             tmp.write_text(json.dumps(self.events), encoding="utf-8")
             tmp.replace(self.path)
         except OSError:
-            logging.exception("Bağlantı kaydı yazılamadı")
+            logging.exception(tr("Bağlantı kaydı yazılamadı", 'Could not save connection history'))
 
     def received(self, host, data):
         self.host = host
         if self.offline:
-            self.record("Bağlantı geri geldi · " + clock(time.monotonic()-self.since))
+            self.record(tr("Bağlantı geri geldi · ", 'Reconnected · ') + clock(time.monotonic()-self.since))
             if self.popup and self.popup.winfo_exists():
                 self.popup.destroy()
         self.offline = False
@@ -59,7 +60,7 @@ class Monitor:
             return
         self.offline = True
         self.since = time.monotonic()
-        self.record(f"Bağlantı kesildi · Son yanıt {self.last_stamp} · {self.left}")
+        self.record((f'Disconnected · Last response {self.last_stamp} · {self.left}' if EN else f"Bağlantı kesildi · Son yanıt {self.last_stamp} · {self.left}"))
         self.alert()
 
     def alert(self):
@@ -68,19 +69,19 @@ class Monitor:
         except RuntimeError:
             pass
         popup = self.popup = ctk.CTkToplevel(self.root)
-        popup.title("PC Guardian · Bağlantı kesildi")
+        popup.title(tr("PC Guardian · Bağlantı kesildi", 'PC Guardian · Disconnected'))
         popup.geometry("440x235")
         popup.configure(fg_color="#151C2B")
         popup.attributes("-topmost", True)
-        ctk.CTkLabel(popup, text="Bağlantı kesildi", text_color="#FF8493",
+        ctk.CTkLabel(popup, text=tr("Bağlantı kesildi", 'Disconnected'), text_color="#FF8493",
                      font=("Segoe UI",22,"bold")).pack(pady=(18,6))
-        ctk.CTkLabel(popup, text=f"{self.host}   ·   Son yanıt {self.last_stamp}\n"
-                     f"Kalan normal / oyun     {self.left}\nNeden belirlenemedi.").pack(pady=6)
+        ctk.CTkLabel(popup, text=(f'{self.host}   ·   Last response {self.last_stamp}\nEveryday / gaming left     {self.left}\nCause unknown.' if EN else f"{self.host}   ·   Son yanıt {self.last_stamp}\n"
+                     f"Kalan normal / oyun     {self.left}\nNeden belirlenemedi.")).pack(pady=6)
         duration = ctk.CTkLabel(popup, text="", text_color="#FFC270")
         duration.pack()
-        ctk.CTkButton(popup, text="Tamam", command=popup.destroy).pack(pady=10)
+        ctk.CTkButton(popup, text=tr("Tamam", 'OK'), command=popup.destroy).pack(pady=10)
         def tick():
-            duration.configure(text="Kesinti   " + clock(time.monotonic()-self.since))
+            duration.configure(text=tr("Kesinti   ","Offline   ") + clock(time.monotonic()-self.since))
             popup.after(1000, tick)
         tick()
         popup.lift()
@@ -90,7 +91,7 @@ class Monitor:
             self.window.lift()
             return
         win = self.window = ctk.CTkToplevel(self.root)
-        win.title("PC Guardian · Kullanım geçmişi")
+        win.title(tr("PC Guardian · Kullanım geçmişi", 'PC Guardian · Usage history'))
         win.geometry("680x540")
         win.configure(fg_color="#0C101B")
         title = ctk.CTkLabel(win, text="", font=("Segoe UI",18,"bold"))
@@ -101,8 +102,8 @@ class Monitor:
             b = ctk.CTkTextbox(tabs.add(name), font=("Consolas",14), wrap="word", spacing3=6)
             b.pack(fill="both",expand=True)
             return b
-        usage = box("Günlük süreler")
-        events = box("Bağlantı geçmişi")
+        usage = box(tr("Günlük süreler", 'Daily totals'))
+        events = box(tr("Bağlantı geçmişi", 'Connection history'))
         def fill(widget, text):
             if widget.get("1.0", "end-1c") == text:
                 return
@@ -113,12 +114,12 @@ class Monitor:
             widget.configure(state="disabled")
             widget.yview_moveto(pos)
         def refresh():
-            title.configure(text=self.host + ("   ·   Çevrimdışı" if self.offline else "   ·   Bağlı"))
-            rows = ["Tarih           Normal        Oyun          Toplam", ""]
+            title.configure(text=self.host + (tr("   ·   Çevrimdışı", '   ·   Offline') if self.offline else tr("   ·   Bağlı", '   ·   Connected')))
+            rows = [tr("Tarih           Normal        Oyun          Toplam","Date            Everyday      Gaming        Total"), ""]
             for day, normal, game in self.days:
                 rows.append(f"{day}      {clock(normal)}      {clock(game)}      {clock(normal+game)}")
-            fill(usage, "\n".join(rows) if self.days else "Kayıt yok. İstemci sürümünü kontrol edin.")
-            fill(events, "\n".join(self.events) or "Kaydedilmiş kesinti yok.")
+            fill(usage, "\n".join(rows) if self.days else tr("Kayıt yok. İstemci sürümünü kontrol edin.", 'No records. Check client version.'))
+            fill(events, "\n".join(self.events) or tr("Kaydedilmiş kesinti yok.", 'No outages recorded.'))
             win.after(1500,refresh)
         refresh()
 

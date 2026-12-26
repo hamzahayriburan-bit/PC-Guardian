@@ -1,6 +1,14 @@
 # Windows setup
 
-## First launch
+## Windows package and migration
+
+Exit old instances from the tray. Extract the entire 1.8.0 ZIP once per PC. Open Yonetici.exe on the administrator PC and PC Guardian.exe on the tracked PC. Keep the folder. Existing usage and pairing data stay in the Windows account. Enable startup again on each PC. After signing in to the panel, confirm **Windows ile başlat ve otomatik bağlan**. Check the tray after Windows sign-in.
+
+Select **Güncellemeler** and confirm on each computer to enable automatic downloads. Click the same button again to disable downloads or check immediately. A ready update launches when you fully exit and reopen the program, including through Windows startup. Closing to the tray leaves the current version running. This applies to packaged builds only. The update check contacts GitHub over HTTPS and sends no usage records or credentials.
+
+Packages live under %LOCALAPPDATA%\Programs\PCGuardian. Keep the version registered for startup. The updates branch holds latest.json and versioned ZIPs. To publish a new build, update versions, build and test, then run client/sign_package.py with the ZIP and the publisher key path. Publish both output files to the updates branch. Keep the private key offline between releases. Forks should change the feed URL and embed their own public key.
+
+## First launch from source
 
 1. Install Python 3.12 with Tcl/Tk. Open PowerShell in the repository root and follow the [README](../README.md) commands on both computers.
 2. Run the client on the PC whose time you want to track. It starts counting right away. If you only want to evaluate the code, run the tests below instead.
@@ -44,7 +52,7 @@ The tests cover budget transitions, separate bonus minutes, midnight resets, pai
 .\Portable.ps1
 ```
 
-The build runs the tests first. Copy the entire output folder under release170, including the _internal directory, to the target PC. Keep both executable names unchanged. PC Guardian.exe starts the client and Yonetici.exe starts the panel.
+The build runs the tests first. Copy the entire output folder under release180, including the _internal directory, to the target PC. Keep both executable names unchanged. PC Guardian.exe starts the client and Yonetici.exe starts the panel.
 
 ## Personal data
 

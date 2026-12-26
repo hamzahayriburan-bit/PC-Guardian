@@ -67,7 +67,7 @@ class DayChange(TestCase):
         dial.canvas.winfo_height.return_value = 300
         dial.canvas.winfo_width.return_value = 340
         dial.bg, dial.accent = interface.PANEL, interface.MINT
-        dial.card, dial.percent = Mock(), Mock()
+        dial.card, dial.percent, dial.caption = Mock(), Mock(), Mock()
         dial.origin = dial.target = dial.value = 0
         dial.last = None
         dial.set(.8, True)

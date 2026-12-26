@@ -1,3 +1,4 @@
+from language import EN, tr
 import json
 import logging
 import queue
@@ -14,11 +15,11 @@ def authorize(root):
     try:
         auth = json.loads(path.read_text())
     except FileNotFoundError:
-        return messagebox.askyesno("PC Guardian", "Yönetici şifresi kurulmadı. Devam edilsin mi?", parent=root)
+        return messagebox.askyesno("PC Guardian", tr("Yönetici şifresi kurulmadı. Devam edilsin mi?", 'Administrator password not configured. Continue?'), parent=root)
     except (ValueError, OSError):
-        messagebox.showerror("PC Guardian", "Yönetici ayarları okunamadı.", parent=root)
+        messagebox.showerror("PC Guardian", tr("Yönetici ayarları okunamadı.", 'Could not read admin settings.'), parent=root)
         return False
-    password = simpledialog.askstring("PC Guardian", "Yönetici şifresi", show="*", parent=root)
+    password = simpledialog.askstring("PC Guardian", tr("Yönetici şifresi", 'Administrator password'), show="*", parent=root)
     if password is None:
         return False
     try:
@@ -26,7 +27,7 @@ def authorize(root):
             return True
     except (TypeError, KeyError, ValueError):
         pass
-    messagebox.showerror("PC Guardian", "Şifre doğrulanamadı.", parent=root)
+    messagebox.showerror("PC Guardian", tr("Şifre doğrulanamadı.", 'Password verification failed.'), parent=root)
     return False
 
 
@@ -37,11 +38,11 @@ class Tray:
         self.app = app
         self.actions = queue.Queue()
         self.ready = threading.Event()
-        label = "Yönetici paneli" if admin else "Kullanım takibi"
+        label = tr("Yönetici paneli", 'Admin panel') if admin else tr("Kullanım takibi", 'Usage tracking')
         self.icon = pystray.Icon("PCGuardianAdmin" if admin else "PCGuardian",
             Image.open(image), "PC Guardian · " + label,
-            pystray.Menu(pystray.MenuItem("Yönetici panelini aç" if admin else "PC Guardian’ı aç", lambda: self.actions.put("open"), default=True),
-                         pystray.MenuItem("Paneli tamamen kapat" if admin else "Çıkış", lambda: self.actions.put("exit"))))
+            pystray.Menu(pystray.MenuItem(tr("Yönetici panelini aç", 'Open admin panel') if admin else tr("PC Guardian’ı aç", 'Open PC Guardian'), lambda: self.actions.put("open"), default=True),
+                         pystray.MenuItem(tr("Paneli tamamen kapat", 'Exit panel') if admin else tr("Çıkış", 'Exit'), lambda: self.actions.put("exit"))))
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
         app.root.after(200, self.poll)
@@ -53,7 +54,7 @@ class Tray:
         try:
             self.icon.run(setup)
         except Exception:
-            logging.exception("Sistem tepsisi başlatılamadı")
+            logging.exception(tr("Sistem tepsisi başlatılamadı", 'Could not start system tray'))
         finally:
             self.ready.clear()
 

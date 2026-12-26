@@ -10,6 +10,7 @@ class TestPanelStartup(unittest.TestCase):
         code = "a"*32
         with patch("winreg.CreateKeyEx"), patch("winreg.SetValueEx") as reg, patch("win32cred.CredWrite") as cred:
             admin_start.enable(code, "sınama-şifresi")
+            self.assertIsInstance(cred.call_args.args[0]["CredentialBlob"], str)
             self.assertNotEqual(reg.call_args.args[1], windows.NAME)
             self.assertIn("--auto-panel",reg.call_args.args[-1])
             self.assertNotIn("sınama",reg.call_args.args[-1])

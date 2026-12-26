@@ -1,4 +1,7 @@
+import language
+from language import EN, tr
 import queue
+import updates
 import approvals
 from interface import BG, PANEL, MINT, LILAC, MUTED, EDGE, TEXT, brand, label
 import admin_start
@@ -22,14 +25,14 @@ def connect_device(app, interactive=False):
         if not (folder / "remote.json").exists():
             if not interactive:
                 return
-            pw = simpledialog.askstring("Yerel ağ yönetimi",
-                "Yerel ağdan süre yönetimini açmak için yeni bir yönetici şifresi belirleyin.\n"
-                "En az 12 karakter girin. Windows şifrenizi kullanmayın.",
+            pw = simpledialog.askstring(tr("Yerel ağ yönetimi", 'Local network management'),
+                tr("Yerel ağdan süre yönetimini açmak için yeni bir yönetici şifresi belirleyin.\n"
+                "En az 12 karakter girin. Windows şifrenizi kullanmayın.", 'Set a new administrator password for local network management.\nUse at least 12 characters. Do not use your Windows password.'),
                 show="*", parent=app.root)
             if not pw:
                 return
-            if pw != simpledialog.askstring("Onay", "Şifreyi tekrarlayın.", show="*", parent=app.root):
-                raise ValueError("Şifreler eşleşmedi.")
+            if pw != simpledialog.askstring(tr("Onay", 'Confirm'), tr("Şifreyi tekrarlayın.", 'Repeat the password.'), show="*", parent=app.root):
+                raise ValueError(tr("Şifreler eşleşmedi.", 'Passwords do not match.'))
             remote.setup(folder, pw)
         if not app.server:
             app.server = remote.Server(folder, app.bridge.submit)
@@ -38,17 +41,17 @@ def connect_device(app, interactive=False):
                 app.beacon = discovery.Beacon(app.server.auth["code"])
             except OSError:
                 if interactive:
-                    messagebox.showwarning("PC Guardian", "Otomatik keşif açılamadı. IP ve kodla bağlanın.")
-        app.ui.remote.configure(text="Yerel yönetim açık")
+                    messagebox.showwarning("PC Guardian", tr("Otomatik keşif açılamadı. IP ve kodla bağlanın.", 'Discovery unavailable. Use the IP and code.'))
+        app.ui.remote.configure(text=tr("Yerel yönetim açık", 'Remote access on'))
         if interactive:
             ips = [ip for ip in socket.gethostbyname_ex(socket.gethostname())[2]
                    if remote.local(ip) and not ip.startswith("127.")]
-            simpledialog.askstring("Yönetici paneli için bağlantı bilgileri",
-                "Yerel IP    " + (", ".join(ips) or "Ağ bağlantısını kontrol edin") +
-                "\nYönetici ekranındaki cihaz koduyla karşılaştırın.",
+            simpledialog.askstring(tr("Yönetici paneli için bağlantı bilgileri", 'Connection details for the admin panel'),
+                tr("Yerel IP    ", 'Local IP    ') + (", ".join(ips) or tr("Ağ bağlantısını kontrol edin", 'Check your network connection')) +
+                tr("\nYönetici ekranındaki cihaz koduyla karşılaştırın.", '\nCompare with the device code on the admin screen.'),
                 initialvalue=app.server.auth["code"], parent=app.root)
     except (OSError, ValueError) as exc:
-        messagebox.showerror("Yerel ağ yönetimi", str(exc), parent=app.root)
+        messagebox.showerror(tr("Yerel ağ yönetimi", 'Local network management'), str(exc), parent=app.root)
 
 
 def clock(seconds):
@@ -60,14 +63,16 @@ class Admin:
     def __init__(self):
         ctk.set_appearance_mode("dark")
         self.root = ctk.CTk()
-        self.root.title("PC Guardian  /  Yönetici")
-        self.root.geometry("510x680")
-        self.root.configure(fg_color="#0C101B")
+        self.root.title(tr("PC Guardian  /  Yönetici", 'PC Guardian  /  Admin'))
+        self.root.geometry("590x680")
+        self.root.configure(fg_color=BG)
 
         header = ctk.CTkFrame(self.root,fg_color="transparent")
         header.pack(fill="x",padx=24,pady=(16,0))
         brand(header,"PC Guardian")
-        label(header,"YÖNETİCİ",13,LILAC,True).pack(side="right")
+        language.button(header)
+        updates.button(header)
+        label(header,tr("YÖNETİCİ", 'ADMIN'),13,LILAC,True).pack(side="right")
         self.requests = approvals.Requests(self)
         self.monitor = None
         self.tray = None
@@ -85,7 +90,7 @@ class Admin:
         try:
             self.tray = tray.Tray(self, image, admin=True)
         except Exception:
-            logging.exception("Yönetici tepsi simgesi oluşturulamadı")
+            logging.exception(tr("Yönetici tepsi simgesi oluşturulamadı", 'Could not create the admin tray icon'))
         if not automatic:
             return
         try:
@@ -93,11 +98,11 @@ class Admin:
         except admin_start.ERRORS:
             restored = None
         if not restored:
-            messagebox.showwarning("PC Guardian", "Otomatik giriş yapılamadı. Yeniden bağlanın.", parent=self.root)
+            messagebox.showwarning("PC Guardian", tr("Otomatik giriş yapılamadı. Yeniden bağlanın.", 'Automatic login failed. Connect again.'), parent=self.root)
             return
         self.resuming = True
         self.auto_credentials = restored
-        self.connect_button.configure(text="Otomatik bağlantıyı durdur", command=self.login)
+        self.connect_button.configure(text=tr("Otomatik bağlantıyı durdur", 'Stop reconnecting'), command=self.login)
         self.call("status")
         if self.tray:
             self.root.after(700, lambda: self.minimize() if self.resuming else None)
@@ -123,15 +128,17 @@ class Admin:
         try:
             if admin_start.enabled():
                 admin_start.disable()
-                self.note.configure(text="Otomatik başlangıç ve kayıtlı şifre kaldırıldı.")
+                self.note.configure(text=tr("Otomatik başlangıç ve kayıtlı şifre kaldırıldı.", 'Startup disabled and saved password removed.'))
             elif self.credentials and messagebox.askyesno(
-                    "Windows ile başlat",
-                    "Panel bu Windows hesabında oturum açınca başlayıp bağlı cihaza bağlansın mı? "
+                    tr("Windows ile başlat", 'Start with Windows'),
+                    tr("Panel bu Windows hesabında oturum açınca başlayıp bağlı cihaza bağlansın mı? "
                     "Şifre Windows Kimlik Bilgisi Yöneticisi’ne kaydedilir. "
-                    "Bu oturumu kullananlar yönetici paneline erişebilir.",
+                    "Bu oturumu kullananlar yönetici paneline erişebilir.", 'Start this panel when you sign in to Windows and connect to the paired PC? The password will be saved in Windows Credential Manager. Anyone using this session can access the panel.'),
                     parent=self.root):
                 admin_start.enable(*self.credentials[1:])
-                self.note.configure(text="Otomatik başlangıç açık. X paneli tepsiye küçültür.")
+                if not admin_start.enabled():
+                    raise OSError(tr("Başlangıç kaydı doğrulanamadı.", 'Could not verify the startup entry.'))
+                self.note.configure(text=tr("Otomatik başlangıç açık. X paneli tepsiye küçültür.", 'Startup enabled. X minimizes the panel to the tray.'))
         except admin_start.ERRORS as exc:
             messagebox.showerror("PC Guardian", str(exc), parent=self.root)
         if admin_start.enabled():
@@ -140,7 +147,7 @@ class Admin:
     def logout(self):
         try:
             if admin_start.enabled():
-                if not messagebox.askyesno("Çıkış yap", "Otomatik giriş kapatılacak ve kayıtlı şifre silinecek. Devam edilsin mi?", parent=self.root):
+                if not messagebox.askyesno(tr("Çıkış yap", 'Sign out'), tr("Otomatik giriş kapatılacak ve kayıtlı şifre silinecek. Devam edilsin mi?", 'Disable automatic login and delete the saved password?'), parent=self.root):
                     return
                 admin_start.disable()
         except admin_start.ERRORS as exc:
@@ -185,28 +192,28 @@ class Admin:
         self.busy = False
         self.pending = None
         self.root.minsize(470,610)
-        self.root.geometry("510x650")
+        self.root.geometry("590x650")
         self.panel.configure(fg_color=PANEL)
-        self.label("Cihaza bağlan", 23)
-        self.label("Aynı ağdaki bilgisayarı seç veya bilgilerini gir.", 13, MUTED)
-        self.listing = ctk.CTkOptionMenu(self.panel, values=["Cihaz aranıyor…"],
+        self.label(tr("Cihaza bağlan", 'Connect a device'), 23)
+        self.label(tr("Aynı ağdaki bilgisayarı seç veya bilgilerini gir.", 'Choose a computer on your network or enter its details.'), 13, MUTED)
+        self.listing = ctk.CTkOptionMenu(self.panel, values=[tr("Cihaz aranıyor…", 'Searching…')],
                                          command=self.select, fg_color="#29354B")
         self.listing.pack(fill="x", padx=32, pady=6)
-        self.ip = self.field("Yerel IP adresi")
-        self.code = self.field("Cihaz kodu")
-        self.password = self.field("Yönetici şifresi", True)
-        self.connect_button = self.button("Bağlan", lambda: self.call("status"))
-        self.button("Cihazları ara", self.scan).configure(fg_color="#AD9AFF")
-        self.button("Eşleştirmeyi unut", self.forget).configure(fg_color="#29354B", text_color="white")
+        self.ip = self.field(tr("Yerel IP adresi", 'Local IP address'))
+        self.code = self.field(tr("Cihaz kodu", 'Device code'))
+        self.password = self.field(tr("Yönetici şifresi", 'Administrator password'), True)
+        self.connect_button = self.button(tr("Bağlan", 'Connect'), lambda: self.call("status"))
+        self.button(tr("Cihazları ara", 'Find devices'), self.scan).configure(fg_color="#AD9AFF")
+        self.button(tr("Eşleştirmeyi unut", 'Forget pairing'), self.forget).configure(fg_color="#29354B", text_color="white")
         self.note = self.label("", 13, "#FFC270")
         self.populate({})
         self.scan()
 
     def populate(self, found):
         devices = {**self.saved, **found}
-        self.options = {f"{'Kayıtlı' if code in self.saved else 'Yeni'}  ·  {ip}  ·  {code[:8]}":
+        self.options = {(f"{('Saved' if code in self.saved else 'New')}  ·  {ip}  ·  {code[:8]}" if EN else f"{'Kayıtlı' if code in self.saved else 'Yeni'}  ·  {ip}  ·  {code[:8]}"):
                         (ip, code) for code, ip in devices.items()}
-        names = list(self.options) or ["Elle bağlan"]
+        names = list(self.options) or [tr("Elle bağlan", 'Connect manually')]
         self.listing.configure(values=names)
         self.listing.set(names[0])
         self.select(names[0])
@@ -235,7 +242,7 @@ class Admin:
         try:
             discovery.save(tracker.DATA_DIR, self.saved)
         except OSError:
-            messagebox.showwarning("PC Guardian", "Eşleştirme diske kaydedilemedi.", parent=self.root)
+            messagebox.showwarning("PC Guardian", tr("Eşleştirme diske kaydedilemedi.", 'Could not save pairing.'), parent=self.root)
 
     def background(self, task, done):
         generation = self.generation
@@ -260,7 +267,7 @@ class Admin:
     def scan(self):
         if self.busy:
             return
-        self.note.configure(text="Yerel ağda cihaz aranıyor…")
+        self.note.configure(text=tr("Yerel ağda cihaz aranıyor…", 'Searching the local network…'))
         before = self.ip.get(), self.code.get()
 
         def complete(found):
@@ -270,24 +277,24 @@ class Admin:
                 found = {}
             if before == (self.ip.get(), self.code.get()):
                 self.populate(found)
-            self.note.configure(text=f"{len(found)} cihaz bulundu." if found else
-                                "Keşif yanıtı yok. Kayıtlı cihazı veya IP ve kodu kullanın.")
+            self.note.configure(text=(f'Devices found: {len(found)}' if EN else f"{len(found)} cihaz bulundu.") if found else
+                                tr("Keşif yanıtı yok. Kayıtlı cihazı veya IP ve kodu kullanın.", 'No response. Use a saved device or enter the IP and code.'))
         self.background(discovery.find, complete)
 
     def dashboard(self):
         self.generation += 1
         self.clear()
-        self.root.minsize(850,590)
-        self.root.geometry("930x615")
+        self.root.minsize(865,615)
+        self.root.geometry("970x670")
         self.panel.configure(fg_color=BG)
         top = ctk.CTkFrame(self.panel,fg_color="transparent")
         top.pack(fill="x",pady=(0,10))
-        self.auto = ctk.CTkSwitch(top,text="Windows ile başlat ve otomatik bağlan",
+        self.auto = ctk.CTkSwitch(top,text=tr("Windows ile başlat ve otomatik bağlan", 'Start with Windows and reconnect'),
                                   progress_color="#21796C",command=self.toggle_auto)
         self.auto.pack(side="right")
         if admin_start.enabled():
             self.auto.select()
-        self.connection = label(top,"Bağlanıyor…",14,MINT,True)
+        self.connection = label(top,tr("Bağlanıyor…", 'Connecting…'),14,MINT,True)
         self.connection.pack(side="left")
         self.snapshot = None
         body = ctk.CTkFrame(self.panel,fg_color="transparent")
@@ -296,36 +303,39 @@ class Admin:
         body.grid_rowconfigure(0,weight=1)
         left,right = [ctk.CTkFrame(body,fg_color=PANEL,corner_radius=20,
                                    border_width=1,border_color=EDGE) for _ in range(2)]
+        left.configure(fg_color="#101F31")
         left.grid(row=0,column=0,sticky="nsew",padx=(0,8))
         right.grid(row=0,column=1,sticky="nsew",padx=(8,0))
-        self.mode = ctk.CTkSegmentedButton(left,values=["Normal kullanım","Oyun"],
-                    command=self.switch,height=38,selected_color="#22635D",fg_color=BG,
+        self.mode = ctk.CTkSegmentedButton(left,values=[tr("Normal kullanım", 'Everyday use'),tr("Oyun", 'Gaming')],
+                    command=self.switch,height=42,corner_radius=13,selected_color="#22635D",fg_color=BG,
                     unselected_color=BG,unselected_hover_color=EDGE,selected_hover_color="#386682")
         self.mode.pack(fill="x",padx=22,pady=(22,12))
-        self.mode.set("Normal kullanım")
-        label(left,"KALAN SÜRE",12,MUTED,True).pack()
-        self.timer = label(left,"--:--:--",48,MINT,True,"Consolas")
+        self.mode.set(tr("Normal kullanım", 'Everyday use'))
+        label(left,tr("KALAN SÜRE", 'TIME LEFT'),12,MUTED,True).pack()
+        self.timer = label(left,"--:--:--",54,MINT,True,"Consolas")
         self.timer.pack()
-        self.bar = ctk.CTkProgressBar(left,height=7,fg_color=EDGE,progress_color=MINT)
+        self.bar = ctk.CTkProgressBar(left,height=10,fg_color=EDGE,progress_color=MINT)
         self.bar.pack(fill="x",padx=38,pady=14)
         self.bar.set(0)
         self.bar_target = 0
         self.details = label(left,"",14,TEXT)
+        self.details.configure(fg_color=BG,corner_radius=14,height=84,width=325)
         self.details.pack(pady=(4,8))
-        label(left,"EK SÜRE TALEBİ",12,MUTED,True).pack(side="top",expand=True)
-        label(right,"Süre ayarları",20,TEXT,True).pack(anchor="w",padx=26,pady=(20,5))
-        label(right,"Hızlı ekleme  ·  Yalnızca bugün",14,MUTED).pack(anchor="w",padx=26)
+        label(left,tr("EK SÜRE TALEBİ", 'TIME REQUEST'),12,MUTED,True).pack(side="top",expand=True)
+        self.settings_title = label(right,tr("Normal kullanım", 'Everyday use'),21,MINT,True)
+        self.settings_title.pack(anchor="w",padx=26,pady=(20,5))
+        label(right,tr("Hızlı ekleme  ·  Yalnızca bugün", 'Quick add  ·  Today only'),14,MUTED).pack(anchor="w",padx=26)
         decisions = ctk.CTkFrame(left, fg_color="transparent")
         decisions.pack(fill="x", padx=18, pady=(4,24))
-        self.ask = ctk.CTkButton(decisions, text="Bekleyen talep yok", height=38,
+        self.ask = ctk.CTkButton(decisions, text=tr("Bekleyen talep yok", 'No pending requests'), height=38,
                                  text_color="#0C101B", fg_color="#54E4C1",
                                  command=lambda: self.answer("approve"))
         self.ask.pack(side="left", expand=True, fill="x")
-        self.messages = ctk.CTkButton(decisions, text="Mesaj", width=70, height=38,
+        self.messages = ctk.CTkButton(decisions, text=tr("Mesaj", 'Message'), width=70, height=38,
                                       fg_color="#493B79", state="disabled",
                                       command=lambda: self.requests.reopen(self.current_ident))
         self.messages.pack(side="left", padx=(8,0))
-        self.reject = ctk.CTkButton(decisions, text="Reddet", width=78, height=38, state="disabled",
+        self.reject = ctk.CTkButton(decisions, text=tr("Reddet", 'Decline'), width=78, height=38, state="disabled",
                                     fg_color="#983F54", command=lambda: self.answer("reject"))
         self.reject.pack(side="right", padx=(8,0))
         self.ask.configure(state="disabled")
@@ -333,27 +343,28 @@ class Admin:
         row = ctk.CTkFrame(right, fg_color="transparent")
         row.pack(fill="x", padx=22, pady=(6,14))
         for n in (15, 30, 60):
-            ctk.CTkButton(row, text=f"+{n} dk", width=100, height=37, fg_color="#493B79",
+            ctk.CTkButton(row, text=(f"+{n} min" if EN else f"+{n} dk"), width=100, height=44, corner_radius=13, font=("Segoe UI",15,"bold"), fg_color="#393361",
                           hover_color="#60519A", command=lambda n=n: self.call("add", n)).pack(
                               side="left", expand=True, fill="x", padx=4)
-        self.minutes = self.field("Dakika girin  ·  1 – 1440", parent=right)
+        self.minutes = self.field(tr("Dakika girin  ·  1 – 1440", 'Enter minutes  ·  1 – 1440'), parent=right)
         adjust = ctk.CTkFrame(right, fg_color="transparent")
         adjust.pack(fill="x", padx=26, pady=5)
-        ctk.CTkButton(adjust, text="+  Bugüne ekle", height=38, fg_color="#54E4C1",
+        ctk.CTkButton(adjust, text=tr("+  Bugüne ekle", '+  Add today'), height=38, fg_color="#54E4C1",
                       text_color="#0C101B", hover_color="#44C6AA",
                       command=lambda: self.call("add")).pack(side="left",fill="x",expand=True)
-        self.subtract = ctk.CTkButton(adjust, text="−  Bugünden düş", height=38, fg_color="#983F54",
+        self.subtract = ctk.CTkButton(adjust, text=tr("−  Bugünden düş", '−  Deduct today'), height=38, fg_color="#983F54",
                                       hover_color="#783046", command=lambda: self.call("subtract"))
         self.subtract.pack(side="right",fill="x",expand=True,padx=(8,0))
         ctk.CTkFrame(right,height=1,fg_color=EDGE).pack(fill="x",padx=26,pady=(15,8))
-        label(right,"Kalıcı değişiklik  ·  Her gün",14,MUTED).pack(anchor="w",padx=26)
-        ctk.CTkButton(right,text="Günlük limiti değiştir",height=38,fg_color="#283855",
+        label(right,tr("Kalıcı değişiklik  ·  Her gün", 'Recurring change  ·  Every day'),14,MUTED).pack(anchor="w",padx=26)
+        ctk.CTkButton(right,text=tr("Günlük limiti değiştir", 'Change daily limit'),height=38,fg_color="#283855",
                       command=lambda: self.call("limit")).pack(fill="x",padx=26,pady=8)
+        label(right,tr("Bugünkü ek süre ve kesintiler gece 00.00’da sıfırlanır.", 'Extra time and deductions reset at midnight.'),12,MUTED).pack(pady=4)
         footer = ctk.CTkFrame(self.panel, fg_color="transparent")
         footer.pack(fill="x", pady=(14,0))
-        ctk.CTkButton(footer, text="Kullanım geçmişi", command=lambda: self.monitor.show(),
+        ctk.CTkButton(footer, text=tr("Kullanım geçmişi", 'Usage history'), command=lambda: self.monitor.show(),
                       fg_color="#29354B", height=36).pack(side="left", expand=True, fill="x")
-        ctk.CTkButton(footer, text="Çıkış yap", command=self.logout, width=105,
+        ctk.CTkButton(footer, text=tr("Çıkış yap", 'Sign out'), command=self.logout, width=105,
                       fg_color="#29354B", height=36).pack(side="right", padx=(8,0))
         self.note = label(self.panel,"",13,MUTED)
         self.note.pack(pady=(4,0))
@@ -363,16 +374,16 @@ class Admin:
             if generation == self.generation:
                 if self.monitor and not self.monitor.offline and time.monotonic()-self.monitor.last >= 5:
                     self.monitor.lost()
-                    self.connection.configure(text="●  Çevrimdışı · Yanıt bekleniyor", text_color="#FF8493")
+                    self.connection.configure(text=tr("●  Çevrimdışı · Yanıt bekleniyor", '●  Offline · Waiting for response'), text_color="#FF8493")
                     self.bar_run = None
                     self.bar.set(0)
                     self.timer.configure(text="--:--:--")
-                    self.details.configure(text="Güncel veri alınamadı")
+                    self.details.configure(text=tr("Güncel veri alınamadı", 'No current data'))
                     self.requests.sync({})
                     self.messages.configure(state="disabled")
                     self.reject.configure(state="disabled")
                     self.snapshot = None
-                    self.ask.configure(state="disabled", text="Talep bilgisi yok")
+                    self.ask.configure(state="disabled", text=tr("Talep bilgisi yok", 'No request details'))
                 self.root.after(500, check_timeout)
 
         self.root.after(500, check_timeout)
@@ -413,35 +424,37 @@ class Admin:
     def render(self):
         if self.snapshot is None:
             return
-        gaming = self.mode.get() == "Oyun"
+        gaming = self.mode.get() == tr("Oyun", 'Gaming')
+        self.settings_title.configure(text=tr("Oyun süresi", 'Game time') if gaming else tr("Normal kullanım", 'Everyday use'), text_color=LILAC if gaming else MINT)
+        self.mode.configure(selected_color="#5B469D" if gaming else "#22635D")
         data = self.snapshot.get("game") if gaming else self.snapshot
         if data is None:
             self.timer.configure(text="--:--:--")
-            self.details.configure(text="Diğer bilgisayarı 1.0.0 sürümüne güncelleyin.")
+            self.details.configure(text=tr("Diğer bilgisayarı 1.0.0 sürümüne güncelleyin.", 'Update the other PC to version 1.0.0.'))
             self.messages.configure(state="disabled")
             self.reject.configure(state="disabled")
-            self.ask.configure(state="disabled", text="Oyun süresi desteklenmiyor")
+            self.ask.configure(state="disabled", text=tr("Oyun süresi desteklenmiyor", 'Game time unsupported'))
             return
         other = self.snapshot if gaming else self.snapshot.get("game")
-        other_name = "Normal" if gaming else "Oyun"
+        other_name = tr("Normal", 'Everyday') if gaming else tr("Oyun", 'Gaming')
         if other:
-            hint = " · Talep var" if other.get("requested") else ""
-            self.connection.configure(text=f"● Bağlı   ·   {other_name} kalan {clock(other['remaining'])}{hint}")
+            hint = tr(" · Talep var", ' · Pending request') if other.get("requested") else ""
+            self.connection.configure(text=(f"● Connected   ·   {other_name} left {clock(other['remaining'])}{hint}" if EN else f"● Bağlı   ·   {other_name} kalan {clock(other['remaining'])}{hint}"))
         if gaming and data.get("grace"):
-            self.connection.configure(text=f"● Bağlı   ·   Kaydetme süresi {clock(data['grace'])}")
+            self.connection.configure(text=(f"● Connected   ·   Save time {clock(data['grace'])}" if EN else f"● Bağlı   ·   Kaydetme süresi {clock(data['grace'])}"))
         self.timer.configure(text=clock(data["remaining"]))
         self.animate_bar(data["remaining"]/max(1,data["used"]+data["remaining"]),gaming)
         day = data.get("day", "")
         deducted = data.get("deducted", 0)
-        minus = f"Kesinti  {clock(deducted)}" if deducted else "Kesinti yok"
-        self.details.configure(text=f"Günlük {data['base']} dk     ·     Ek {data['bonus']:g} dk\n{minus}\n"
-                               f"{day}   ·   Kullanılan {clock(data['used'])}")
+        minus = (f"Deducted  {clock(deducted)}" if EN else f"Kesinti  {clock(deducted)}") if deducted else tr("Kesinti yok", 'No deductions')
+        self.details.configure(text=(f"Daily {data['base']} min     ·     Extra {data['bonus']:g} min\n{minus}\n{day}   ·   Used {clock(data['used'])}" if EN else f"Günlük {data['base']} dk     ·     Ek {data['bonus']:g} dk\n{minus}\n"
+                               f"{day}   ·   Kullanılan {clock(data['used'])}"))
         self.subtract.configure(state="normal" if day and data["remaining"] else "disabled")
         self.requested = data.get("requested", 0)
         self.current_ident = data.get("request_id")
         self.messages.configure(state="normal" if self.requested and self.current_ident else "disabled")
         self.reject.configure(state="normal" if self.requested and self.current_ident else "disabled")
-        self.ask.configure(text=f"{self.requested} dk talebini onayla" if self.requested else "Bekleyen talep yok",
+        self.ask.configure(text=(f'Approve {self.requested} min' if EN else f"{self.requested} dk talebini onayla") if self.requested else tr("Bekleyen talep yok", 'No pending requests'),
                            state="normal" if self.requested else "disabled")
 
     def answer(self, action):
@@ -452,15 +465,15 @@ class Admin:
 
     def call(self, action, amount=None, gaming=None, ident=None, reply=""):
         if gaming is None:
-            gaming = bool(self.credentials and self.mode.get() == "Oyun")
+            gaming = bool(self.credentials and self.mode.get() == tr("Oyun", 'Gaming'))
         if action != "status" and gaming and not (self.snapshot or {}).get("game"):
-            self.note.configure(text="Oyun verisi bulunamadı.")
+            self.note.configure(text=tr("Oyun verisi bulunamadı.", 'No game data.'))
             return
         command = "game_" + action if gaming and action != "status" else action
         if action == "subtract":
             current = (self.snapshot or {}).get("game") if gaming else self.snapshot
             if not current or not current.get("day") or not current["remaining"]:
-                self.note.configure(text="Güncel süre yok. İki cihazda da 1.7.0 kullanın.")
+                self.note.configure(text=tr("Güncel süre yok. İki cihazda da 1.7.0 veya üstünü kullanın.", 'No current balance. Use 1.7.0 or later on both PCs.'))
                 return
             ident = ident or current["day"]
         if ident:
@@ -471,10 +484,10 @@ class Admin:
         host, code, password = credentials
         if not self.credentials:
             if not discovery.valid(host, code) or not password:
-                self.note.configure(text="Yerel IP, 32 karakterli cihaz kodu ve şifre gerekli.")
+                self.note.configure(text=tr("Yerel IP, 32 karakterli cihaz kodu ve şifre gerekli.", 'Enter a local IP, 32-character device code and password.'))
                 return
             if code not in self.saved and not messagebox.askyesno(
-                    "Cihazı eşleştir", f"{host}\n{code}\n\nDiğer bilgisayardaki kodla tamamen aynı mı?",
+                    tr("Cihazı eşleştir", 'Pair device'), (f'{host}\n{code}\n\nDoes this match the code on the other computer exactly?' if EN else f"{host}\n{code}\n\nDiğer bilgisayardaki kodla tamamen aynı mı?"),
                     default="no", parent=self.root):
                 return
         minutes = 0
@@ -484,7 +497,7 @@ class Admin:
                 if not 1 <= minutes <= 1440:
                     raise ValueError()
             except ValueError:
-                self.note.configure(text="1–1440 arasında tam dakika girin.")
+                self.note.configure(text=tr("1–1440 arasında tam dakika girin.", 'Enter a whole number from 1 to 1440.'))
                 return
             if self.busy:
                 if self.busy == "status":
@@ -492,7 +505,7 @@ class Admin:
                 return
         self.busy = action
         if not self.credentials or action != "status":
-            self.note.configure(text="İşleniyor…")
+            self.note.configure(text=tr("İşleniyor…", 'Working…'))
 
         known = code in self.saved
         def task():
@@ -513,7 +526,7 @@ class Admin:
                 if self.resuming:
                     if isinstance(result, OSError):
                         generation = self.generation
-                        self.note.configure(text="Cihaz çevrimdışı. 10 saniye sonra tekrar denenecek.")
+                        self.note.configure(text=tr("Cihaz çevrimdışı. 10 saniye sonra tekrar denenecek.", 'Device offline. Retrying in 10 seconds.'))
                         def retry():
                             if generation == self.generation and self.resuming:
                                 self.call("status")
@@ -521,7 +534,7 @@ class Admin:
                         return
                     self.resuming = False
                     self.auto_credentials = None
-                    self.connect_button.configure(text="Bağlan", command=lambda: self.call("status"))
+                    self.connect_button.configure(text=tr("Bağlan", 'Connect'), command=lambda: self.call("status"))
                     self.root.deiconify()
                 if self.credentials:
                     if action == "status" or isinstance(result, OSError):
@@ -530,14 +543,14 @@ class Admin:
                     self.messages.configure(state="disabled")
                     self.reject.configure(state="disabled")
                     self.snapshot = None
-                    self.connection.configure(text="●  Çevrimdışı  ·  " + host, text_color="#FF8493")
+                    self.connection.configure(text=tr("●  Çevrimdışı  ·  ", '●  Offline  ·  ') + host, text_color="#FF8493")
                     self.bar_run = None
                     self.bar.set(0)
                     self.timer.configure(text="--:--:--")
-                    self.details.configure(text="Güncel veri alınamadı")
-                    self.ask.configure(state="disabled", text="Talep bilgisi yok")
+                    self.details.configure(text=tr("Güncel veri alınamadı", 'No current data'))
+                    self.ask.configure(state="disabled", text=tr("Talep bilgisi yok", 'No request details'))
                 self.note.configure(text=str(result) if isinstance(result, ValueError) else
-                                    "Bağlantı yok. Yeniden eklemeden önce süreyi kontrol edin.")
+                                    tr("Bağlantı yok. Yeniden eklemeden önce süreyi kontrol edin.", 'Disconnected. Check the balance before adding more time.'))
                 return
             address, data = result
             if not self.credentials:
@@ -553,23 +566,23 @@ class Admin:
             if self.saved.get(code) != address:
                 self.saved[code] = address
                 self.persist()
-            self.connection.configure(text="●  Bağlı  ·  " + address, text_color="#54E4C1")
+            self.connection.configure(text=tr("●  Bağlı  ·  ", '●  Connected  ·  ') + address, text_color="#54E4C1")
             self.snapshot = data
             self.requests.sync(data)
             self.render()
             if action in ("add","limit","subtract"):
                 self.minutes.delete(0, "end")
-            label = "Oyun" if gaming else "Normal"
-            self.note.configure(text={"status": "Her 2 saniyede güncellenir.",
-                                      "subtract": f"{label} · Bugünden {clock(data.get('removed') or 0)} düşüldü.",
-                                      "approve": f"{label} · {minutes} dk kabul edildi.",
-                                      "reject": f"{label} · Talep reddedildi.",
-                                      "add": f"{label} · Bugüne {minutes} dk eklendi.",
-                                      "limit": f"{label} · Günlük limit {minutes} dk oldu."}[action])
+            label = tr("Oyun", 'Gaming') if gaming else tr("Normal", 'Everyday')
+            self.note.configure(text={"status": tr("Her 2 saniyede güncellenir.", 'Refreshes every 2 seconds.'),
+                                      "subtract": (f"{label} · Deducted {clock(data.get('removed') or 0)} today." if EN else f"{label} · Bugünden {clock(data.get('removed') or 0)} düşüldü."),
+                                      "approve": (f'{label} · Approved {minutes} min.' if EN else f"{label} · {minutes} dk kabul edildi."),
+                                      "reject": (f'{label} · Request declined.' if EN else f"{label} · Talep reddedildi."),
+                                      "add": (f'{label} · Added {minutes} min today.' if EN else f"{label} · Bugüne {minutes} dk eklendi."),
+                                      "limit": (f'{label} · Daily limit set to {minutes} min.' if EN else f"{label} · Günlük limit {minutes} dk oldu.")}[action])
             if data.get("stale"):
-                self.note.configure(text="Talep değişti. Önceki yanıt uygulanmadı.")
+                self.note.configure(text=tr("Talep değişti. Önceki yanıt uygulanmadı.", 'Request changed. Previous response not applied.'))
             if data.get("day_changed"):
-                self.note.configure(text="Gün değişti. Kesinti uygulanmadı.")
+                self.note.configure(text=tr("Gün değişti. Kesinti uygulanmadı.", 'Date changed. Deduction not applied.'))
             if pending and (pending[0] == "subtract" or not pending[3] or pending[3] in self.requests.active):
                 self.call(*pending)
         self.background(task, finish)

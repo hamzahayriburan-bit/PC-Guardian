@@ -3,21 +3,22 @@ from ctypes import wintypes as w
 from pathlib import Path
 import sys
 import winreg
+import updates
 
 RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
 NAME = "PCGuardian"
 
 
-def startup_command():
+def startup_command(install=False):
     if getattr(sys, "frozen", False):
-        return f'"{sys.executable}"'
+        return f'"{updates.startup("PC Guardian.exe", install)}"'
     return f'"{sys.executable}" "{Path(__file__).with_name("main.py").resolve()}"'
 
 
 def startup_enabled():
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN) as key:
-            return winreg.QueryValueEx(key, NAME)[0] == startup_command()
+            return updates.registered(winreg.QueryValueEx(key, NAME)[0], startup_command())
     except OSError:
         return False
 
@@ -25,7 +26,7 @@ def startup_enabled():
 def set_startup(enabled):
     with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN, 0, winreg.KEY_SET_VALUE) as key:
         if enabled:
-            command = startup_command()
+            command = startup_command(True)
             if len(command) > 260:
                 raise OSError("Klasör yolu çok uzun. Daha kısa bir klasör seçin.")
             winreg.SetValueEx(key, NAME, 0, winreg.REG_SZ, command)

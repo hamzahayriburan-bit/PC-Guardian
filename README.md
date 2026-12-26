@@ -1,10 +1,19 @@
-# PC Guardian · v1.7.0
+# PC Guardian · v1.8.0
 
-**Two daily time budgets, one Windows desktop.** PC Guardian tracks everyday computer use and gaming separately. A second Windows PC on the same local network can review time requests, adjust limits and see recent usage. The interface is in Turkish.
+**Two daily time budgets, one Windows desktop.** PC Guardian tracks everyday computer use and gaming separately. A second Windows PC on the same local network can review time requests, adjust limits and see recent usage. The interface supports Turkish and English.
 
 ![PC Guardian showing 2 hours 8 minutes of normal use left while a game is running](docs/screenshots/client.png)
 
-## What's new in 1.7.0
+## What's new in 1.8.0
+
+[Download PC Guardian 1.8.0 for Windows](https://raw.githubusercontent.com/hamzahayriburan-bit/PC-Guardian/updates/PCGuardian-1.8.0.zip) · [Setup guide](docs/SETUP.md)
+
+- **English and Turkish.** Select EN or TR on each PC and restart the application from the tray. Personal messages stay in their original language.
+- **Optional automatic updates.** Choose **Güncellemeler / Updates** on each PC. The Windows apps check GitHub at launch and every six hours. Each new package must pass the signed manifest, SHA-256 and application checks. It takes effect on the next full launch without interrupting a game.
+- **Panel startup fix.** The panel saves Unicode passwords in Windows Credential Manager and verifies the login entry. Enabling startup copies the application to a stable per-user location.
+- **Dashboard refresh.** The active timer has a gently pulsing outline. The selected budget appears above the administrator controls, with separate colors for play and everyday use.
+
+## Changes in 1.7.0
 
 - **Two live dials.** Teal shows everyday time and violet shows gaming time. Each dial displays the remaining time, percentage and today's adjusted allowance. The active card has a brighter outline. The dials animate on launch and when an allowance changes.
 - **One-day deductions.** In the administrator panel, select a category, enter a positive number of minutes and choose **− Bugünden düş**. A deduction cannot take the balance below zero or inflate recorded usage.
