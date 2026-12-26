@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:io';
 
@@ -46,6 +47,8 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
   Data? data;
   String error = '';
   bool busy = false, game = false, en = false, active = true, offline = false;
+  String version = '';
+  bool snow = true;
   Timer? timer;
   StreamSubscription<String>? notifications;
   bool subscribed = false;
@@ -102,6 +105,13 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    rootBundle.loadString('pubspec.yaml').then((manifest) {
+      final value = RegExp(
+        r'^version:\s*([^+\s]+)',
+        multiLine: true,
+      ).firstMatch(manifest)?.group(1);
+      if (mounted && value != null) setState(() => version = 'v$value');
+    });
     notifications = alerts.outcomes.stream.listen((s) {
       if (!mounted) return;
       final note = s == 'ok'
@@ -131,7 +141,7 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    active = state == AppLifecycleState.resumed;
+    setState(() => active = state == AppLifecycleState.resumed);
     if (active && data != null && !busy) {
       sync();
     }
@@ -230,10 +240,10 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
   }
 
   Widget card(List<Widget> children) => Material(
-    color: surface,
+    color: const Color(0xed151f32),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(24),
-      side: const BorderSide(color: Colors.white12),
+      side: const BorderSide(color: Color(0x385bdac4)),
     ),
     child: Padding(
       padding: const EdgeInsets.all(20),
@@ -461,11 +471,19 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
             ),
           ),
         ),
-        LinearProgressIndicator(
-          value: left / (left + used == 0 ? 1 : left + used),
-          minHeight: 8,
-          borderRadius: BorderRadius.circular(5),
-          color: accent,
+        TweenAnimationBuilder<double>(
+          tween: Tween(
+            begin: 0,
+            end: left / (left + used == 0 ? 1 : left + used),
+          ),
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic,
+          builder: (context, v, _) => LinearProgressIndicator(
+            value: v,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(5),
+            color: accent,
+          ),
         ),
         Text(
           '${t("Kullanılan", "Used")}  ${clock(used)}\n${t("Günlük limit", "Daily limit")}  ${b["base"]} ${t("dk", "min")}',
@@ -535,51 +553,162 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: ListView(
-            padding: const EdgeInsets.all(18),
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.verified_user_outlined,
-                    color: mint,
-                    size: 32,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: title('PC Guardian')),
-                  TextButton(
-                    onPressed: () => setState(() => en = !en),
-                    child: Text(en ? 'TR' : 'EN'),
-                  ),
-                ],
-              ),
-              SizedBox(
-                height: 16,
-                child: busy
-                    ? const Center(child: LinearProgressIndicator(minHeight: 2))
-                    : null,
-              ),
-              if (error.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(
-                    error,
-                    style: const TextStyle(color: Colors.orangeAccent),
-                  ),
-                ),
-              for (final child in data == null ? [login()] : dashboard(data!))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: child,
-                ),
-            ],
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xff123038), Color(0xff090f1e), Color(0xff211c3b)],
+            ),
           ),
         ),
-      ),
+        if (active && snow && !MediaQuery.disableAnimationsOf(context))
+          const Snow(),
+        SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(data == null),
+                tween: Tween(begin: 0, end: 1),
+                duration: Duration(
+                  milliseconds: MediaQuery.disableAnimationsOf(context)
+                      ? 0
+                      : 420,
+                ),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, child) => Transform.translate(
+                  offset: Offset(0, 18 * (1 - v)),
+                  child: Opacity(opacity: v, child: child),
+                ),
+                child: ListView(
+                  padding: const EdgeInsets.all(18),
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.verified_user_outlined,
+                          color: mint,
+                          size: 32,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: title('PC Guardian'),
+                              ),
+                              Text(
+                                version,
+                                style: const TextStyle(
+                                  color: mint,
+                                  fontSize: 13,
+                                  letterSpacing: 1.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: t('Kar efekti', 'Snow'),
+                          onPressed: () => setState(() => snow = !snow),
+                          icon: Icon(
+                            Icons.ac_unit,
+                            color: snow ? mint : Colors.white38,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() => en = !en),
+                          child: Text(en ? 'TR' : 'EN'),
+                        ),
+                      ],
+                    ),
+                    SizedBox(
+                      height: 16,
+                      child: busy
+                          ? const Center(
+                              child: LinearProgressIndicator(minHeight: 2),
+                            )
+                          : null,
+                    ),
+                    if (error.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          error,
+                          style: const TextStyle(color: Colors.orangeAccent),
+                        ),
+                      ),
+                    for (final child
+                        in data == null ? [login()] : dashboard(data!))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: child,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     ),
   );
+}
+
+class Snow extends StatefulWidget {
+  const Snow({super.key});
+  @override
+  State<Snow> createState() => _SnowState();
+}
+
+class _SnowState extends State<Snow> with SingleTickerProviderStateMixin {
+  late final AnimationController motion = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 60),
+  )..repeat();
+  @override
+  void dispose() {
+    motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: RepaintBoundary(child: CustomPaint(painter: Flakes(motion))),
+  );
+}
+
+class Flakes extends CustomPainter {
+  final Animation<double> time;
+  Flakes(this.time) : super(repaint: time);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final brush = Paint();
+    for (int i = 0; i < 44; i++) {
+      final z = i % 3;
+      final f = (i * 0.381966 + time.value * (3 + z)) % 1;
+      brush.color = const [
+        Color(0x667bffdf),
+        Color(0x88bbabff),
+        Color(0x99ffffff),
+      ][z];
+      canvas.drawCircle(
+        Offset(
+          ((i * .75487766) % 1) * size.width + 12 * math.sin(6.283185 * f + i),
+          (size.height + 12) * f - 6,
+        ),
+        1 + z * .55,
+        brush,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(Flakes old) => old.time != time;
 }

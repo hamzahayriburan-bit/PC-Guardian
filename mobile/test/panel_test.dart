@@ -92,6 +92,9 @@ void main() {
   });
   testWidgets('Login checks input and changes language', (tester) async {
     app.main();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byIcon(Icons.ac_unit));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bağlan'));
     await tester.pump();
@@ -108,6 +111,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: app.Panel(factory: (a, b, c) => pc)),
     );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byIcon(Icons.ac_unit));
+    await tester.pumpAndSettle();
     for (final (i, value) in [
       '192.168.0.1',
       'a' * 32,
