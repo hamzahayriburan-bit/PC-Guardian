@@ -1,10 +1,11 @@
 [package]
 name="guardian"
-version="3.0.0"
+version="3.0.2"
 edition="2021"
 [build-dependencies]
 tauri-build = "2"
 [dependencies]
+base64="0.22"
 tauri={version="2",features=["tray-icon","image-ico"]}
 serde_json="1"
 serde={version="1",features=["derive"]}

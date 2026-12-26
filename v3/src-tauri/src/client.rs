@@ -191,6 +191,15 @@ impl Client {
                 u32::try_from(d["minutes"].as_u64().context("minutes")?)?,
                 txt(d, "reason"),
             )?;
+            let game = d["category"] == "gaming";
+            let b = &self.book.b[game as usize];
+            push::notify(
+                env,
+                b.request_id.clone().unwrap_or_default(),
+                game,
+                b.requested,
+                None,
+            );
             env.post(json!({"toast":env.t("Talep güncellendi|Request updated"),"close":true}));
             return Ok(());
         }

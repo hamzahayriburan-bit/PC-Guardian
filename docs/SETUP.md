@@ -4,11 +4,19 @@
 
 For the animated dashboard use 64-bit Windows and [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). With automatic updates enabled in 2.x, wait for the ready indicator, exit via the tray and reopen the app. For a manual install, follow the steps below.
 
-Exit old instances from the tray. Extract the entire 3.0.0 ZIP once per PC. Open Yonetici.exe on the administrator PC and PC Guardian.exe on the tracked PC. Keep the folder. Existing usage and pairing data stay in the Windows account. Enable startup again on each PC. After signing in to the panel, confirm **Windows ile başlat ve otomatik bağlan**. Check the tray after Windows sign-in.
+Exit old instances from the tray. Extract the entire 3.0.2 ZIP once per PC. Open Yonetici.exe on the administrator PC and PC Guardian.exe on the tracked PC. Keep the folder. Existing usage and pairing data stay in the Windows account. Enable startup again on each PC. After signing in to the panel, confirm **Windows ile başlat ve otomatik bağlan**. Check the tray after Windows sign-in.
 
 Select **Güncellemeler** and confirm on each computer to enable automatic downloads. Click the same button again to disable downloads or check immediately. A ready update launches when you fully exit and reopen the program, including through Windows startup. Closing to the tray leaves the current version running. This applies to packaged builds only. The update check contacts GitHub over HTTPS and sends no usage records or credentials.
 
 Packages live under %LOCALAPPDATA%\Programs\PCGuardian. Keep the version registered for startup. The updates branch holds latest.json and versioned ZIPs. To publish a new build, update versions, build and test, then run v3/sign_package.py with the ZIP and the publisher key path. Publish both output files to the updates branch. Keep the private key offline between releases. Forks should change the feed URL and embed their own public key.
+
+## Phone access and notification privacy
+
+For the [mobile companion](../mobile/README.md), use the local IPv4 address at home or the tracked computer's Tailscale address on a private tailnet. Restrict TCP 47836 to trusted devices. Use the Tailscale address when subscribing if you plan to respond away from home.
+
+Push is optional. Use a dedicated service account with only the cloudmessaging.messages.create permission. Place its JSON key at `%LOCALAPPDATA%\PCGuardian\fcm.json` on the tracked PC. Anyone with access to that Windows account can read the key. Keep it out of source control and rotate it if exposed. Configure both Firebase client apps and APNs for iOS before enabling alerts on each phone.
+
+Firebase receives the category, minutes, request identifier and decision. Passwords and free-text reasons stay out of notification payloads. Enabling alerts stores connection details in the phone's secure storage. Turn alerts off while online before disconnecting to unregister the phone. Decisions require a working connection to the tracked PC.
 
 ## First launch from source
 

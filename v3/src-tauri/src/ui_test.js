@@ -3,10 +3,14 @@
   const el=id=>document.getElementById(id);
   const require=(ok,msg)=>{if(!ok)throw Error(msg)};
   require(el('btn-snow')&&el('btn-updates'),'header');
-  window.receive({settings:true,automatic:false,pending:'3.1.0'});
+  const version="__VERSION__";
+  require(el("app-version").textContent==="v"+version,"header version");
+  window.receive({settings:true,version,automatic:false,pending:'3.1.0'});
   require(el('settings').open&&!el('restart').hidden,'update dialog');
-  el('back').click();
+  require(el("settings").querySelector("p").textContent.includes("· "+version),"dialog version");
+  el("back").click();
   if(el('admin-clock')){
+   require(el('login-version').textContent==='v'+version,'login version');
    require(!el('login').hidden,'login');
    const sample={remaining:7200,base:120,bonus:0,deducted:0,used:0,requested:0};
    window.receive({login:false,lang:'en',startup:true,online:true,connection:'Online',note:'',day:'2026-12-26',days:[['2026-12-26',60,30]],events:[],budgets:{everyday:{...sample,remaining:3600},gaming:sample}});

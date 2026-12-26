@@ -1,5 +1,12 @@
-PC Guardian 3.0.0 brings the Windows client and administrator panel to Rust and Tauri 2. It keeps your existing usage records and pairing settings, improves panel animation pacing and adds a restart option for future updates.
+## What's new in Windows 3.0.2
 
-**Windows x64** requires Microsoft Edge WebView2 Runtime. Download PCGuardian-3.0.0.zip and extract the entire folder. Run Yonetici.exe on the administrator PC and PC Guardian.exe on the tracked PC.
+- **Check the version before signing in.** The connection card shows the running version. Both Windows dashboards and the Updates dialog read it from the executable.
+- **Smoother animations.** Both dashboards synchronize snowfall with screen refresh and target 60 animation updates per second. Effects pause in the system tray.
+- **Manage time away from home.** This release includes Tailscale support from the 3.0.1 preview. Use the tracked PC's Tailscale IPv4 address over mobile data. Keep TCP 47836 private.
+- **Optional phone alerts.** Registered phones can receive time requests and decisions through Firebase Cloud Messaging. Only the first valid response changes the budget. Setup requires a sender key on the tracked PC and a configured mobile app. iOS also requires APNs and a push-enabled signing profile.
 
-**Updating from 2.x** — Once the update is ready, exit from the system tray and reopen the app on each PC. If you used the local 3.0.0 preview, download the final ZIP manually because the version number is unchanged.
+### Upgrade on each PC
+
+On 3.x, open **Updates** and check for updates. Once **3.0.2** is ready, choose **Restart**. On 2.x, exit completely from the system tray and reopen the program after the download. The X button hides the window. If you already run the local 3.0.2 build, no download is needed.
+
+For manual installation, extract the entire ZIP into a permanent folder. Exit older copies first. Run **PC Guardian.exe** on the tracked PC and **Yonetici.exe** on the administrator PC. Keep WebView2Loader.dll and the _internal folder alongside both executables. Existing pairing and usage records stay in the Windows account.

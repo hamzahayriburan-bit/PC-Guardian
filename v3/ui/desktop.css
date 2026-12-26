@@ -52,3 +52,10 @@ button:disabled{opacity:.5;cursor:default}
 .sheet button:hover{transform:translateY(-1px)}
 button{transition:background-color .16s,transform .16s,opacity .16s}
 #snow-canvas{display:none}
+
+#login .login-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#login-version{font:600 13px monospace;color:#65edc7;background:#13363c;border:1px solid #295552;border-radius:24px;padding:5px 11px}
+#login input{transition:border-color .18s,box-shadow .18s}
+#login input:focus{border-color:#65edc7;box-shadow:0 0 0 3px #65edc71f}
+@media(prefers-reduced-motion:reduce){#login,#login *{animation:none!important;transition:none!important}}
+#login .login-title>*{flex:0 1 auto}#login .login-title h2{margin:0}

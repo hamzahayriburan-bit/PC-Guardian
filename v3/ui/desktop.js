@@ -11,7 +11,7 @@ window.mount=({state,render,showToast,fmtClock})=>{
  click('btn-lang',()=>send('language'));
  click('toggle-startup',()=>send('startup'));
  if(admin){
-  insert($('shell'),`<form id="login" autocomplete="off" hidden><h2></h2><small></small>
+  insert($('shell'),`<form id="login" autocomplete="off" hidden><div class="login-title"><h2></h2><span id="login-version"></span></div><small></small>
     <select id="device"></select><input id="ip" required><input id="code" required maxlength="32">
     <input type="password" id="password" autocomplete="off" required>
     <button type="submit" id="connect"></button><div><button type="button" id="scan"></button>
@@ -81,6 +81,7 @@ window.mount=({state,render,showToast,fmtClock})=>{
    $('login').hidden=!d.login;
    $('shell').classList.toggle('login',d.login);
    if(d.login){
+    if(d.version)text('login-version','v'+d.version);
     $('input-minutes').value='';
     state.activeCat='everyday';
     for(const dialog of all('dialog[open]'))dialog.close();
@@ -140,7 +141,7 @@ window.mount=({state,render,showToast,fmtClock})=>{
   text('lang-label',t('EN','TR'));
  }
  const extra=window.extras({admin,t,insert,$,click});
- window.receive=data=>{const e={data};if(extra(data))return;
+ window.receive=data=>{if(data.version&&!data.settings)text("app-version","v"+data.version);const e={data};if(extra(data))return;
   if('quiet' in e.data){
    document.documentElement.classList.toggle('quiet',e.data.quiet);
    window.dispatchEvent(new Event('performancechange'));

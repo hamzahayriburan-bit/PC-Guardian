@@ -8,6 +8,7 @@ try {
     if ($LASTEXITCODE) { throw "Build failed" }
 } finally { Pop-Location }
 $version = (Get-Content src-tauri/config.json -Raw | ConvertFrom-Json).version
+if ((Get-Item src-tauri/target/release/guardian.exe).VersionInfo.ProductVersion -ne $version) { throw "EXE and config versions differ" }
 $folder = Join-Path $PSScriptRoot "dist/PC Guardian"
 New-Item -ItemType Directory -Force "$folder/_internal" | Out-Null
 Copy-Item src-tauri/config.json "$folder/_internal/config.json"

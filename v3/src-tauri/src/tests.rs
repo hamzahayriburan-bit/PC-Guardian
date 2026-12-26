@@ -49,6 +49,15 @@ fn sleep_idle_and_reset() -> Result<()> {
     Ok(())
 }
 #[test]
+fn mobile_network() {
+    for ip in ["100.64.0.1", "100.127.255.254", "192.168.1.4"] {
+        assert!(net::valid(ip, &"a".repeat(32)));
+    }
+    for ip in ["100.63.255.255", "100.128.0.0", "8.8.8.8"] {
+        assert!(!net::valid(ip, &"a".repeat(32)));
+    }
+}
+#[test]
 fn request_idempotent() -> Result<()> {
     let dir = folder();
     let mut b = budget::Book::load(dir.clone())?;
@@ -171,6 +180,33 @@ fn extra_time_after_lower_limit() -> Result<()> {
     b.command(&json!({"action":"limit","minutes":30}))?;
     b.command(&json!({"action":"add","minutes":10}))?;
     assert_eq!(b.b[0].left(), 600);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn separate_phone_subscriptions() -> Result<()> {
+    let dir = folder();
+    let a = "a".repeat(128);
+    let b = "b".repeat(128);
+    let c = "c".repeat(128);
+    let add = |token: &str, previous: &str| {
+        push::register(
+            &dir,
+            &json!({"action":"subscribe","token":token,"previous":previous}),
+        )
+    };
+    assert!(add(&a, "").is_err());
+    fs::write(dir.join("fcm.json"), b"{}")?;
+    add(&a, "")?;
+    add(&b, "")?;
+    add(&b, "")?;
+    let list = || read(&dir.join("phones.json"));
+    assert_eq!(list(), json!([a, b]));
+    add(&c, &a)?;
+    assert_eq!(list(), json!([b, c]));
+    push::register(&dir, &json!({"action":"unsubscribe","token":b}))?;
+    assert_eq!(list(), json!([c]));
     fs::remove_dir_all(dir)?;
     Ok(())
 }

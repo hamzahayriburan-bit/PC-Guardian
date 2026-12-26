@@ -16,6 +16,7 @@ mod admin;
 mod budget;
 mod client;
 mod net;
+mod push;
 mod update;
 mod win;
 
@@ -46,6 +47,7 @@ enum Event {
     Found(Value),
     Response(u64, String, String, Result<Value>),
     Update(Result<Option<String>>),
+    PushFailed,
     Wake,
     Hide,
 }
@@ -242,7 +244,7 @@ impl Env {
             }
             "painted" => {
                 if self.testing && !std::env::args().any(|x| x == "--benchmark") {
-                    self.win.eval(include_str!("ui_test.js"))?;
+                    self.win.eval(include_str!("ui_test.js").replace("__VERSION__",update::VERSION))?;
                 }
             }
             "verified" if self.testing => self.win.app_handle().exit(0),
@@ -270,7 +272,7 @@ impl Env {
                 )?;
             }
             "updates" => {
-                self.post(json!({"settings":true,"automatic":update::auto().exists(),"pending":update::ready()}));
+                self.post(json!({"settings":true,"version":update::VERSION,"automatic":update::auto().exists(),"pending":update::ready()}));
             }
             "auto" => {
                 let path = update::auto();
@@ -319,6 +321,10 @@ impl Env {
             let event = rx.recv_timeout(tick.saturating_duration_since(Instant::now()));
             let res = match event {
                 Ok(Event::Ui(d)) => self.handle(&d, &mut client, &mut admin),
+                Ok(Event::PushFailed) => {
+                    self.post(json!({"toast":self.t("Telefon bildirimi gönderilemedi|Phone notification delivery failed")}));
+                    Ok(())
+                }
                 Ok(Event::Wake) => {
                     self.show();
                     Ok(())
@@ -330,10 +336,30 @@ impl Env {
                 Ok(Event::Lan(d, tx, ts)) => {
                     if ts.elapsed().as_secs() < 2 {
                         if let Some(c) = &mut client {
+                            let op = txt(&d, "action");
+                            if matches!(op, "subscribe" | "unsubscribe") {
+                                let _ = tx.send(
+                                    push::register(&self.dir, &d)
+                                        .unwrap_or_else(|_| json!({"error":"Sender unavailable"})),
+                                );
+                                continue;
+                            }
+                            let game = op.starts_with("game_");
+                            let old = c.book.b[game as usize]
+                                .request_id
+                                .clone()
+                                .unwrap_or_default();
                             match c.book.command(&d) {
                                 Ok((v, notice)) => {
                                     let _ = tx.send(v);
                                     if let Some(n) = notice {
+                                        push::notify(
+                                            &self,
+                                            old,
+                                            game,
+                                            n["minutes"].as_u64().unwrap_or(0) as u32,
+                                            Some(n["accepted"] == true),
+                                        );
                                         self.notice(n)
                                     }
                                 }
@@ -403,6 +429,7 @@ impl Env {
                 d["startup"] = json!(self.startup);
                 d["lang"] = json!(self.t("tr|en"));
                 d["update"] = json!(self.update);
+                d["version"] = json!(update::VERSION);
                 if self.last != d {
                     self.post(d.clone());
                     self.last = d;

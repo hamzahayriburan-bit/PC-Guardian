@@ -13,7 +13,11 @@ use std::{
 };
 pub const PORT: u16 = 47836;
 fn local(ip: Ipv4Addr) -> bool {
-    ip.is_private() || ip.is_loopback()
+    ip.is_private() || ip.is_loopback() || tail(ip)
+}
+pub fn tail(ip: Ipv4Addr) -> bool {
+    let [a, b, _, _] = ip.octets();
+    a == 100 && (64..=127).contains(&b)
 }
 pub fn valid(ip: &str, code: &str) -> bool {
     ip.parse().is_ok_and(local) && code.len() == 32 && code.bytes().all(|x| x.is_ascii_hexdigit())
@@ -53,7 +57,7 @@ pub fn ips() -> Vec<String> {
         .into_iter()
         .flatten()
         .filter_map(|a| match a.ip() {
-            std::net::IpAddr::V4(v) if v.is_private() => Some(v.to_string()),
+            std::net::IpAddr::V4(v) if v.is_private() || tail(v) => Some(v.to_string()),
             _ => None,
         })
         .collect()

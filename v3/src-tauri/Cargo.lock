@@ -1194,9 +1194,10 @@ dependencies = [
 
 [[package]]
 name = "guardian"
-version = "3.0.0"
+version = "3.0.2"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "chrono",
  "hex",
  "rcgen",

@@ -8,21 +8,30 @@
 
 **[Download for Windows](https://github.com/hamzahayriburan-bit/PC-Guardian/releases/latest)** · [Setup guide](docs/SETUP.md) · [Release history](https://github.com/hamzahayriburan-bit/PC-Guardian/releases)
 
-**Two daily time budgets, one Windows desktop.** PC Guardian tracks everyday computer use and gaming separately. A second Windows PC on the same local network can review time requests, adjust limits and see recent usage. The interface supports Turkish and English.
+**Two daily time budgets, one Windows desktop.** PC Guardian tracks everyday computer use and gaming separately. A second Windows PC or a paired phone can review time requests, adjust limits and see recent usage. The interface supports Turkish and English.
 
 ![PC Guardian showing 2 hours 8 minutes of normal use left while a game is running](docs/screenshots/client.png)
 
-## What's new in 3.0.0
+## What's new in Windows 3.0.2
+
+- **Check the version before signing in.** The connection card shows the running version. Both Windows dashboards and the Updates dialog read it from the executable.
+- **Smoother animations.** Both dashboards synchronize snowfall with screen refresh and target 60 animation updates per second. Effects pause in the system tray.
+- **Manage time away from home.** This release includes Tailscale support from the 3.0.1 preview. Use the tracked PC's Tailscale IPv4 address over mobile data. Keep TCP 47836 private.
+- **Optional phone alerts.** Registered phones can receive time requests and decisions through Firebase Cloud Messaging. Only the first valid response changes the budget. Setup requires a sender key on the tracked PC and a configured mobile app. iOS also requires APNs and a push-enabled signing profile.
+
+### Upgrade on each PC
+
+On 3.x, open **Updates** and check for updates. Once **3.0.2** is ready, choose **Restart**. On 2.x, exit completely from the system tray and reopen the program after the download. The X button hides the window. If you already run the local 3.0.2 build, no download is needed.
+
+For manual installation, extract the entire ZIP into a permanent folder. Exit older copies first. Run **PC Guardian.exe** on the tracked PC and **Yonetici.exe** on the administrator PC. Keep WebView2Loader.dll and the _internal folder alongside both executables. Existing pairing and usage records stay in the Windows account.
+
+[Mobile companion for Android and iOS](mobile/README.md) · [Windows setup and notification privacy](docs/SETUP.md)
+
+## Changes in 3.0.0
 
 - Both Windows applications now use Rust and Tauri 2 with a local WebView2 interface. The Python implementation remains in `client/` for reference.
 - Snow uses small moving layers. The administrator panel schedules motion with the display refresh cycle and targets 60 updates per second. Effects stop in the tray while tracking and notifications continue.
 - The Updates window offers a restart when a newer signed package is ready. Pairing, history and time budgets carry over from 2.x.
-
-### Upgrade on each PC
-
-With automatic downloads enabled on 2.x, wait for **v3.0.0 ready**, fully exit from the tray and reopen the app. The X button only hides the window. You can upgrade one PC at a time.
-
-For a fresh install or a **3.0.0 preview**, extract the [release ZIP](https://github.com/hamzahayriburan-bit/PC-Guardian/releases/tag/v3.0.0) into a new folder. Exit the old copy first. Start **Yonetici.exe** on the administrator PC and **PC Guardian.exe** on the tracked PC. Keep the DLL and _internal folder beside the executables. The updater skips equal versions.
 
 ## Changes in 2.0.1
 
@@ -100,7 +109,7 @@ The script tests both roles and builds the portable ZIP in `v3/`. See the [Windo
 - When everyday time expires, the app requests a Windows lock once. The user can sign in again. Closing the application stops tracking.
 - When gaming time expires during a game, a five-minute grace period gives the player time to save. The app then requests a normal window close for supported games. A game can refuse or ask for confirmation. Progress is never saved automatically.
 - Process names and installation folders are imperfect signals. A background game can keep everyday time paused. Usage reports track recorded budget consumption and exclude time beyond an exhausted budget.
-- The panel must be connected for live notifications. An interruption alone cannot identify its cause.
+- The Windows panel must be connected for desktop alerts. Optional mobile alerts are sent by the tracked PC independently. An interruption alone cannot identify its cause.
 
 [Architecture and data handling](docs/ARCHITECTURE.md) · [Installation and testing](docs/SETUP.md)
 

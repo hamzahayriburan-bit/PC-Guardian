@@ -16,7 +16,7 @@ window.manageEffects=(state,paint,ripples,particles,reduced)=>{
  }
  // Preserve motion speed at any refresh rate without rendering 360 frames/s.
  let snowTimer=0,lastReport=0,intervals=[];
- const panel=!!document.getElementById("admin-clock");
+
  let nextFrame=0;
  function onFrame(timestamp){
   if(timestamp>=nextFrame-0.5){
@@ -33,7 +33,7 @@ window.manageEffects=(state,paint,ripples,particles,reduced)=>{
   }
   if(window.measureSnow && lastReport)intervals.push(now-lastReport);
   lastReport=now;
-  snowTimer=panel?requestAnimationFrame(onFrame):setTimeout(snowfall,16);
+  snowTimer=requestAnimationFrame(onFrame);
  }
  let frame=0,prevFrame=0;
  function burst(now){
@@ -46,9 +46,9 @@ window.manageEffects=(state,paint,ripples,particles,reduced)=>{
  function sync(){
   const quiet=document.hidden||document.documentElement.classList.contains('quiet');
   snow.hidden=quiet||!state.snowOn||reduced;
-  if(panel)cancelAnimationFrame(snowTimer);else clearTimeout(snowTimer);
+  cancelAnimationFrame(snowTimer);
   nextFrame=0;
-  if(!snow.hidden){if(panel)snowTimer=requestAnimationFrame(onFrame);else snowfall()}
+  if(!snow.hidden){snowTimer=requestAnimationFrame(onFrame)}
   if(quiet&&frame){cancelAnimationFrame(frame);frame=0;ripples.length=particles.length=0;paint(false,true)}
  }
  for(const event of ['snowchange','performancechange'])window.addEventListener(event,sync);
@@ -78,7 +78,7 @@ window.extras=({admin,t,insert,$,click})=>{
  return d=>{
  if(d.settings){
  box.querySelector('h2').textContent=t('Güncellemeler','Updates');
- box.querySelector('p').textContent=t('Çalışan sürüm','Running version')+' · 3.0.0'+(d.pending?'  →  '+d.pending:'');
+ box.querySelector('p').textContent=t('Çalışan sürüm','Running version')+' · '+d.version+(d.pending?'  →  '+d.pending:'');
  auto.checked=d.automatic;box.querySelector('span').textContent=t('İmzalı güncellemeleri açılışta ve 6 saatte bir indir','Download signed updates at launch and every 6 hours');
  $('check').textContent=t('Şimdi denetle','Check now');$('restart').hidden=!d.pending;
  $('restart').textContent=t('Yeniden başlat','Restart now');$('back').textContent=t('Kapat','Close');box.showModal();return true;
