@@ -1,0 +1,488 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+
+import 'link.dart';
+
+const mint = Color(0xff65edc7),
+    violet = Color(0xffbbabff),
+    surface = Color(0xff151f32);
+void main() => runApp(
+  MaterialApp(
+    debugShowCheckedModeBanner: false,
+    title: 'PC Guardian',
+    theme: ThemeData.dark().copyWith(
+      scaffoldBackgroundColor: const Color(0xff090f1e),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: mint,
+        brightness: Brightness.dark,
+      ).copyWith(primary: mint, surface: surface),
+      inputDecorationTheme: const InputDecorationTheme(
+        filled: true,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+        ),
+      ),
+    ),
+    home: const Panel(),
+  ),
+);
+
+class Panel extends StatefulWidget {
+  final Device Function(String, String, String) factory;
+  const Panel({super.key, this.factory = Device.new});
+  @override
+  State<Panel> createState() => _PanelState();
+}
+
+class _PanelState extends State<Panel> with WidgetsBindingObserver {
+  final ip = TextEditingController(),
+      pin = TextEditingController(),
+      password = TextEditingController();
+  Device? device;
+  Data? data;
+  String error = '';
+  bool busy = false, game = false, en = false, active = true, offline = false;
+  Timer? timer;
+  String t(String tr, String eng) => en ? eng : tr;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (active && data != null && !busy) {
+        sync();
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    active = state == AppLifecycleState.resumed;
+    if (active && data != null && !busy) {
+      sync();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    timer?.cancel();
+    for (final c in [ip, pin, password]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> sync({
+    String op = 'status',
+    int minutes = 0,
+    String reply = '',
+  }) async {
+    if (busy || device == null) return;
+    setState(() => busy = true);
+    try {
+      final next = await device!.request(
+        action: op,
+        minutes: minutes,
+        reply: reply,
+      );
+      if (!mounted) return;
+      password.clear();
+      data = next;
+      offline = false;
+      error = '';
+      if (op != 'status') {
+        final stale = next['stale'] == true || next['day_changed'] == true;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              stale
+                  ? t(
+                      'Talep veya gün değişti. İşlem uygulanmadı.',
+                      'Request or date changed. No change made.',
+                    )
+                  : t('İşlem tamamlandı', 'Change applied'),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      offline = true;
+      if (data == null) {
+        device = null;
+      }
+      error = op != 'status'
+          ? t(
+              'Sonuç doğrulanamadı. Tekrar denemeden önce süreyi kontrol et.',
+              'Result unknown. Check the balance before trying again.',
+            )
+          : e is HandshakeException
+          ? t('Cihaz kodunu kontrol et.', 'Check the device code.')
+          : e is HttpException
+          ? t(
+              'İstek reddedildi. Şifreyi kontrol et.',
+              'Request denied. Check password.',
+            )
+          : t(
+              'Bağlanılamadı. Yerel ağı ve IP adresini kontrol et.',
+              'Check the local network and IP address.',
+            );
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  void connect() {
+    final host = ip.text.trim(), code = pin.text.trim().toLowerCase();
+    if (!localIP(host) ||
+        !RegExp(r'^[0-9a-f]{32}$').hasMatch(code) ||
+        password.text.isEmpty) {
+      setState(
+        () => error = t(
+          'Yerel IPv4 adresi, 32 karakterlik cihaz kodu ve şifre gerekiyor.',
+          'Enter a private IPv4 address, 32-character code and password.',
+        ),
+      );
+      return;
+    }
+    device = widget.factory(host, code, password.text);
+    sync();
+  }
+
+  Widget card(List<Widget> children) => Material(
+    color: surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(24),
+      side: const BorderSide(color: Colors.white12),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 14,
+        children: children,
+      ),
+    ),
+  );
+  Widget title(String text) => Text(
+    text,
+    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 21),
+  );
+  Widget field(
+    TextEditingController c,
+    String label,
+    IconData icon, {
+    bool secret = false,
+  }) => TextField(
+    controller: c,
+    obscureText: secret,
+    autocorrect: false,
+    enableSuggestions: false,
+    enabled: !busy,
+    onSubmitted: secret ? (_) => connect() : null,
+    decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
+  );
+  Widget login() => card([
+    const Align(
+      alignment: Alignment.centerLeft,
+      child: Icon(Icons.devices_rounded, size: 48, color: mint),
+    ),
+    title(t('Bilgisayara bağlan', 'Connect to PC')),
+    Text(
+      t(
+        'Aynı Wi-Fi ağına bağlan. PC Guardian’da Uzaktan yönetim ekranını aç ve oradaki bilgileri gir.',
+        'Join the same Wi-Fi and use the details from Remote management in PC Guardian.',
+      ),
+    ),
+    field(ip, t('Yerel IP adresi', 'Local IP'), Icons.wifi_rounded),
+    field(pin, t('Cihaz kodu', 'Device code'), Icons.fingerprint_rounded),
+    field(
+      password,
+      t('Yönetici şifresi', 'Admin password'),
+      Icons.lock_outline,
+      secret: true,
+    ),
+    FilledButton.icon(
+      onPressed: busy ? null : connect,
+      icon: const Icon(Icons.arrow_forward),
+      label: Text(t('Bağlan', 'Connect')),
+    ),
+    Text(
+      t('Şifre telefona kaydedilmez.', 'Password is not saved to your phone.'),
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: Colors.white60),
+    ),
+  ]);
+  String category(bool g) =>
+      g ? t('Oyun', 'Gaming') : t('Normal kullanım', 'Everyday');
+  Future<void> edit(String action, String label, Data b) async {
+    final g = game, decision = action == 'approve' || action == 'reject';
+    var value = decision
+        ? ''
+        : action == 'limit'
+        ? b['base'].toString()
+        : '15';
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, redraw) {
+          final n = int.tryParse(value) ?? 0;
+          return AlertDialog(
+            scrollable: true,
+            title: Text('${category(g)} · $label'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (decision)
+                  Text(
+                    '${b["requested"]} ${t("dk", "min")} · ${b["reason"] ?? ""}',
+                  ),
+                if (!decision && action == 'add' && b['requested'] > 0)
+                  Text(
+                    t(
+                      'Mevcut talep kapanacak.',
+                      'This will clear the pending request.',
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  initialValue: value,
+                  maxLength: decision ? 160 : 4,
+                  keyboardType: decision
+                      ? TextInputType.text
+                      : TextInputType.number,
+                  inputFormatters: decision
+                      ? []
+                      : [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    labelText: decision
+                        ? t('Mesaj (isteğe bağlı)', 'Optional message')
+                        : t('Dakika (1–1440)', 'Minutes (1–1440)'),
+                  ),
+                  onChanged: (s) => redraw(() => value = s),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(t('Vazgeç', 'Cancel')),
+              ),
+              FilledButton(
+                onPressed: decision || (n >= 1 && n <= 1440)
+                    ? () => Navigator.pop(ctx, value)
+                    : null,
+                child: Text(label),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (result == null || !mounted || data == null) return;
+    final fresh = g ? data!['game'] : data;
+    if (busy ||
+        offline ||
+        fresh['day'] != b['day'] ||
+        fresh['request_id'] != b['request_id']) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            t(
+              'Bilgiler yenileniyor. Tekrar kontrol et.',
+              'Refresh and check again.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    await sync(
+      op: operation(g, action, b),
+      minutes: decision ? b['requested'] : int.parse(result),
+      reply: decision ? result : '',
+    );
+  }
+
+  List<Widget> dashboard(Data d) {
+    final Data b = game ? d['game'] : d;
+    final accent = game ? violet : mint;
+    final int left = b['remaining'], used = b['used'];
+    Widget button(String op, String name, IconData icon) => OutlinedButton.icon(
+      onPressed: busy || offline ? null : () => edit(op, name, b),
+      icon: Icon(icon),
+      label: Text(name),
+    );
+    String tab(bool g) =>
+        category(g) + (((g ? d['game'] : d)['requested'] ?? 0) > 0 ? ' •' : '');
+    return [
+      Row(
+        children: [
+          Icon(
+            offline ? Icons.cloud_off : Icons.wifi,
+            color: offline ? Colors.orange : mint,
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text('${device!.host} · ${d["day"]}')),
+          IconButton(
+            tooltip: t('Yenile', 'Refresh'),
+            onPressed: busy ? null : () => sync(),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: [
+          ButtonSegment(value: false, label: Text(tab(false))),
+          ButtonSegment(value: true, label: Text(tab(true))),
+        ],
+        selected: {game},
+        onSelectionChanged: (s) => setState(() => game = s.first),
+      ),
+      card([
+        Text(
+          offline
+              ? t('Son bilinen süre', 'Last known time')
+              : t('KALAN SÜRE', 'TIME LEFT'),
+          style: TextStyle(color: accent, letterSpacing: 2),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            clock(left),
+            style: TextStyle(
+              color: accent,
+              fontSize: 52,
+              fontWeight: FontWeight.bold,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+        LinearProgressIndicator(
+          value: left / (left + used == 0 ? 1 : left + used),
+          minHeight: 8,
+          borderRadius: BorderRadius.circular(5),
+          color: accent,
+        ),
+        Text(
+          '${t("Kullanılan", "Used")}  ${clock(used)}\n${t("Günlük limit", "Daily limit")}  ${b["base"]} ${t("dk", "min")}',
+        ),
+        if ((b['grace'] ?? 0) > 0)
+          Text('${t("Kaydetme süresi", "Grace period")}  ${clock(b["grace"])}'),
+        Wrap(
+          spacing: 8,
+          children: [
+            button('add', t('Ekle', 'Add'), Icons.add),
+            button('subtract', t('Düş', 'Deduct'), Icons.remove),
+            button(
+              'limit',
+              t('Günlük limiti değiştir', 'Edit daily limit'),
+              Icons.tune,
+            ),
+          ],
+        ),
+      ]),
+      if (b['requested'] > 0)
+        card([
+          title(
+            '${t("Ek süre talebi", "Request")} · ${b["requested"]} ${t("dk", "min")}',
+          ),
+          Text(b['reason'] ?? ''),
+          Wrap(
+            spacing: 8,
+            children: [
+              button('approve', t('Kabul et', 'Accept'), Icons.check),
+              button('reject', t('Reddet', 'Decline'), Icons.close),
+            ],
+          ),
+        ]),
+      card([
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: Text(t('Kullanım geçmişi', 'Usage history')),
+          children: [
+            for (final row in d['history'])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(row[0]),
+                subtitle: Text(
+                  '${category(false)}  ${clock(row[1])}\n${category(true)}  ${clock(row[2])}',
+                ),
+              ),
+          ],
+        ),
+      ]),
+      TextButton.icon(
+        onPressed: busy
+            ? null
+            : () => setState(() {
+                device = null;
+                data = null;
+                error = '';
+                game = false;
+                offline = false;
+                pin.clear();
+                ip.clear();
+              }),
+        icon: const Icon(Icons.logout),
+        label: Text(t('Bağlantıyı kes', 'Disconnect')),
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            padding: const EdgeInsets.all(18),
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.verified_user_outlined,
+                    color: mint,
+                    size: 32,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: title('PC Guardian')),
+                  TextButton(
+                    onPressed: () => setState(() => en = !en),
+                    child: Text(en ? 'TR' : 'EN'),
+                  ),
+                ],
+              ),
+              SizedBox(
+                height: 16,
+                child: busy
+                    ? const Center(child: LinearProgressIndicator(minHeight: 2))
+                    : null,
+              ),
+              if (error.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    error,
+                    style: const TextStyle(color: Colors.orangeAccent),
+                  ),
+                ),
+              for (final child in data == null ? [login()] : dashboard(data!))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: child,
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}

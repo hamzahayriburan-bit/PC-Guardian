@@ -1,0 +1,47 @@
+name: Mobile iOS check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/mobile-ios.yml']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        run: |
+          git clone --single-branch --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+      - run: flutter build ios --release --no-codesign --no-pub
+      - name: Verify bundle
+        run: |
+          test -s build/ios/iphoneos/Runner.app/Runner
+          plutil -extract CFBundleIdentifier raw build/ios/iphoneos/Runner.app/Info.plist
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir Payload
+          ditto build/ios/iphoneos/Runner.app Payload/Runner.app
+          /usr/bin/zip -qry PCGuardian-Mobile-unsigned.ipa Payload
+          unzip -tq PCGuardian-Mobile-unsigned.ipa
+          shasum -a 256 PCGuardian-Mobile-unsigned.ipa > SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PCGuardian-iOS-unsigned
+          path: |
+            mobile/PCGuardian-Mobile-unsigned.ipa
+            mobile/SHA256.txt
+          if-no-files-found: error
+          retention-days: 14

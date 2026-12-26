@@ -34,3 +34,4 @@ Thumbs.db
 /v3/src-tauri/gen/
 !/v3/src-tauri/config.json
 !/v3/src-tauri/tauri.conf.json
+!/mobile/ios/Runner/Assets.xcassets/**/Contents.json
