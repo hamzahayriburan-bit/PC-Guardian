@@ -3,6 +3,8 @@ import json
 import sys
 import logging
 import ctypes
+import win32event
+from contextlib import contextmanager
 import tempfile
 import tracker
 from decisions import DecisionNotices
@@ -298,20 +300,46 @@ class PCGuardian:
         self.root.mainloop()
 
 
-def start():
+@contextmanager
+def instance(name, notify=True):
+    # Create the wake event first so a simultaneous launch cannot miss it.
+    wake = win32event.CreateEvent(None, False, False, name + ".Show")
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateMutexW.restype = ctypes.c_void_p
-    mutex = kernel.CreateMutexW(None, False, "Local\\PCGuardian.Desktop")
-    if not mutex:
-        raise ctypes.WinError(ctypes.get_last_error())
-    if ctypes.get_last_error() == 183:
-        messagebox.showinfo("PC Guardian", tr("PC Guardian zaten açık.", 'PC Guardian is already running.'))
-        return
+    mutex = kernel.CreateMutexW(None, False, name)
+    error = ctypes.get_last_error()
+    try:
+        if not mutex:
+            raise ctypes.WinError(error)
+        if error == 183:
+            if notify:
+                win32event.SetEvent(wake)
+            yield None
+        else:
+            yield wake
+    finally:
+        if mutex:
+            kernel.CloseHandle(ctypes.c_void_p(mutex))
+        wake.Close()
+
+
+def watch_launch(root, wake):
+    def poll():
+        if win32event.WaitForSingleObject(wake, 0) == win32event.WAIT_OBJECT_0:
+            root.deiconify()
+            root.lift()
+            (root.grab_current() or root).focus_force()
+        root.after(250, poll)
+    root.after(250, poll)
+
+
+def start(wake):
     try:
         tracker.DATA_DIR.mkdir(parents=True, exist_ok=True)
         logging.basicConfig(filename=tracker.DATA_DIR / "errors.log", encoding="utf-8",
                             format="%(asctime)s %(message)s", level=logging.ERROR)
         app = PCGuardian()
+        watch_launch(app.root, wake)
         try:
             app.tray = tray.Tray(app, BASE_DIR / "guardian.ico")
         except Exception:
@@ -328,8 +356,7 @@ def start():
     except Exception as exc:
         logging.exception(tr("Başlatma hatası", 'Startup error'))
         messagebox.showerror("PC Guardian", str(exc))
-    finally:
-        kernel.CloseHandle(ctypes.c_void_p(mutex))
+
 
 
 def self_test():
@@ -371,16 +398,24 @@ if __name__ == "__main__":
             sys.exit(2)
         sys.exit(0)
     updates.redirect()
-    if Path(sys.executable).stem == "Yonetici" or "--admin" in sys.argv:
-        admin = panel.Admin()
-        if "--self-test" in sys.argv:
+    is_admin = Path(sys.executable).stem.casefold() == "yonetici" or "--admin" in sys.argv
+    if "--self-test" in sys.argv:
+        if is_admin:
+            admin = panel.Admin()
             admin.root.withdraw()
             admin.dashboard()
             admin.root.after(500, admin.root.destroy)
+            admin.root.mainloop()
         else:
-            admin.start_desktop(BASE_DIR / "guardian.ico", "--auto-panel" in sys.argv)
-        admin.root.mainloop()
-    elif sys.argv[1:] == ["--self-test"]:
-        self_test()
+            self_test()
     else:
-        start()
+        name = r"Local\PCGuardian.Admin" if is_admin else r"Local\PCGuardian.Desktop"
+        with instance(name, notify="--auto-panel" not in sys.argv) as wake:
+            if wake is not None:
+                if is_admin:
+                    admin = panel.Admin()
+                    admin.start_desktop(BASE_DIR / "guardian.ico", "--auto-panel" in sys.argv)
+                    watch_launch(admin.root, wake)
+                    admin.root.mainloop()
+                else:
+                    start(wake)

@@ -1,12 +1,16 @@
-# PC Guardian · v1.8.0
+# PC Guardian · v1.8.1
 
 **Two daily time budgets, one Windows desktop.** PC Guardian tracks everyday computer use and gaming separately. A second Windows PC on the same local network can review time requests, adjust limits and see recent usage. The interface supports Turkish and English.
 
 ![PC Guardian showing 2 hours 8 minutes of normal use left while a game is running](docs/screenshots/client.png)
 
-## What's new in 1.8.0
+## What's new in 1.8.1
 
-[Download PC Guardian 1.8.0 for Windows](https://raw.githubusercontent.com/hamzahayriburan-bit/PC-Guardian/updates/PCGuardian-1.8.0.zip) · [Setup guide](docs/SETUP.md)
+[Download PC Guardian 1.8.1 for Windows](https://raw.githubusercontent.com/hamzahayriburan-bit/PC-Guardian/updates/PCGuardian-1.8.1.zip) · [Setup guide](docs/SETUP.md)
+
+- **One window per role.** Opening the client or administrator panel again restores its existing window, even from the tray. Each Windows session can run one client and one panel together. Exit older versions once when upgrading.
+
+## Changes in 1.8.0
 
 - **English and Turkish.** Select EN or TR on each PC and restart the application from the tray. Personal messages stay in their original language.
 - **Optional automatic updates.** Choose **Güncellemeler / Updates** on each PC. The Windows apps check GitHub at launch and every six hours. Each new package must pass the signed manifest, SHA-256 and application checks. It takes effect on the next full launch without interrupting a game.
