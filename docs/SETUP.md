@@ -57,3 +57,7 @@ The build runs the tests first. Copy the entire output folder under release181, 
 ## Personal data
 
 Do not include local settings, pairing codes, user records, messages, credentials, logs or private keys in issues or pull requests. The [architecture guide](ARCHITECTURE.md) describes where records live.
+
+## Publish a release
+
+Push the tested source to main and publish the signed package and latest.json to updates first. Then push a matching version tag (for example, v1.8.2) on the source commit. GitHub Actions verifies the tag, embedded public key signature and ZIP digest before publishing a Release with generated notes. The private key stays on the publisher's machine. Check the Actions run and Release assets before announcing the update.

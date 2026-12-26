@@ -1,0 +1,40 @@
+name: Publish signed Windows package
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: updates
+          path: feed
+          persist-credentials: false
+      - name: Verify signed package
+        run: |
+          /usr/bin/python3 - <<'PY'
+          import hashlib, json, os, re
+          from pathlib import Path
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+          version = json.loads(Path("client/config.json").read_text())["version"]
+          data = json.loads(Path("feed/latest.json").read_text())
+          if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version) or data["version"] != version or os.environ["GITHUB_REF_NAME"] != "v" + version:
+              raise ValueError("Release versions differ")
+          key = re.search(r'PUBLIC = bytes.fromhex[(]"([a-f0-9]{64})"[)]', Path("client/updates.py").read_text())[1]
+          digest = hashlib.sha256(Path(f"feed/PCGuardian-{version}.zip").read_bytes()).hexdigest()
+          if data["sha256"] != digest:
+              raise ValueError("Package checksum mismatch")
+          Ed25519PublicKey.from_public_bytes(bytes.fromhex(key)).verify(
+              bytes.fromhex(data["signature"]), f"PCGuardian/{version}/{digest}".encode())
+          PY
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "feed/PCGuardian-${GITHUB_REF_NAME#v}.zip" --verify-tag --generate-notes --title "PC Guardian $GITHUB_REF_NAME"

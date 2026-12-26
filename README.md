@@ -1,12 +1,18 @@
-# PC Guardian · v1.8.1
+# PC Guardian
+
+[![Latest release](https://img.shields.io/github/v/release/hamzahayriburan-bit/PC-Guardian?color=249c77)](https://github.com/hamzahayriburan-bit/PC-Guardian/releases/latest)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
+![Languages](https://img.shields.io/badge/Languages-TR%20%7C%20EN-7756BF)
+[![MIT license](https://img.shields.io/badge/License-MIT-249c77)](LICENSE)
+
+**[Download for Windows](https://github.com/hamzahayriburan-bit/PC-Guardian/releases/latest)** · [Setup guide](docs/SETUP.md) · [Release history](https://github.com/hamzahayriburan-bit/PC-Guardian/releases)
 
 **Two daily time budgets, one Windows desktop.** PC Guardian tracks everyday computer use and gaming separately. A second Windows PC on the same local network can review time requests, adjust limits and see recent usage. The interface supports Turkish and English.
 
 ![PC Guardian showing 2 hours 8 minutes of normal use left while a game is running](docs/screenshots/client.png)
 
 ## What's new in 1.8.1
-
-[Download PC Guardian 1.8.1 for Windows](https://raw.githubusercontent.com/hamzahayriburan-bit/PC-Guardian/updates/PCGuardian-1.8.1.zip) · [Setup guide](docs/SETUP.md)
 
 - **One window per role.** Opening the client or administrator panel again restores its existing window, even from the tray. Each Windows session can run one client and one panel together. Exit older versions once when upgrading.
 
@@ -83,3 +89,7 @@ Run the administrator panel from the same directory on the second PC after setti
 I defined the requirements, chose the workflows, tested the application on Windows and reported issues, including missed Roblox detection and idle recovery. I used **OpenAI Codex** to generate the implementation, automated tests, packaging scripts and documentation. I directed the iterations and evaluated the results. This is an AI-assisted learning project, and I am still building my understanding of the code.
 
 One example of that process was the game detector. My first tests showed that a short list of executable names missed Roblox. The revised detector recognizes additional names and uses visible game windows in Steam and Xbox installation folders as a fallback. The automatic close feature uses a narrower list because guessing wrong there could interrupt unrelated work.
+
+## License
+
+PC Guardian is available under the [MIT License](LICENSE).
