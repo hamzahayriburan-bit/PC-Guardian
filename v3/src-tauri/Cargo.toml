@@ -1,6 +1,6 @@
 [package]
 name="guardian"
-version="3.0.2"
+version="3.0.3"
 edition="2021"
 [build-dependencies]
 tauri-build = "2"

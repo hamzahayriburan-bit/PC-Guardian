@@ -210,3 +210,65 @@ fn separate_phone_subscriptions() -> Result<()> {
     fs::remove_dir_all(dir)?;
     Ok(())
 }
+
+#[test]
+fn minecraft_java_detection() {
+    use win::minecraft_window as mc;
+    let runtime =
+        r"C:\Users\Player\curseforge\minecraft\Install\runtime\java-runtime-delta\bin\javaw.exe";
+    assert!(mc(runtime, "All the Mods 10", "GLFW30"));
+    assert!(mc(
+        "java.exe",
+        "Minecraft* 1.21.1 - Multiplayer (3rd-party Server)",
+        "GLFW30"
+    ));
+    assert!(mc("javaw.exe", "Minecraft 1.12.2", "LWJGL"));
+    assert!(mc("javaw.exe", "Minecraft 1.7.10", "SunAwtFrame"));
+    for (exe, title, class) in [
+        ("chrome.exe", "Minecraft", "GLFW30"),
+        ("javaw.exe", "Minecraft server", "SunAwtFrame"),
+        ("java.exe", "Other game", "GLFW30"),
+        (runtime, "Minecraft Launcher", "GLFW30"),
+        ("javaw.exe", "Minecraft", "ConsoleWindowClass"),
+        ("CurseForge.exe", "Minecraft", "Chrome_WidgetWin_1"),
+    ] {
+        assert!(!mc(exe, title, class), "{title}");
+    }
+}
+
+#[test]
+fn minecraft_switches_budgets() {
+    let mut pair = [
+        budget::Budget {
+            base: 180,
+            ..Default::default()
+        },
+        budget::Budget {
+            base: 120,
+            ..Default::default()
+        },
+    ];
+    let mut tick = |title: &str| {
+        let mode = usize::from(win::minecraft_window("javaw.exe", title, "GLFW30"));
+        for (i, b) in pair.iter_mut().enumerate() {
+            b.tick(1., i == mode);
+        }
+        [pair[0].left(), pair[1].left()]
+    };
+    tick("");
+    assert_eq!(tick("Minecraft 1.21"), [10799, 7200]);
+    for i in 1..=10 {
+        assert_eq!(tick("Minecraft 1.21"), [10799, 7200 - i]);
+    }
+    assert_eq!(tick(""), [10799, 7189]);
+    assert_eq!(tick(""), [10798, 7189]);
+}
+#[test]
+fn window_probe() {
+    if std::env::var_os("PCG_MINECRAFT_FIXTURE").is_some() {
+        assert_eq!(
+            win::Detector::new().detect().as_deref(),
+            Some("Minecraft Java")
+        );
+    }
+}

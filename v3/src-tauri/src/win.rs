@@ -194,6 +194,62 @@ fn library(s: &str) -> Option<String> {
     }
     None
 }
+
+fn java(exe: &str) -> bool {
+    matches!(
+        exe.rsplit(['\\', '/'])
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase()
+            .as_str(),
+        "javaw.exe" | "java.exe"
+    )
+}
+
+fn minecraft_runtime(file: &str) -> bool {
+    let lower = file.replace('/', "\\").to_ascii_lowercase();
+    lower.contains("\\curseforge\\minecraft\\")
+        || lower.contains("\\.minecraft\\")
+        || lower.contains("\\minecraft launcher\\runtime\\")
+        || lower.contains("\\minecraft\\install\\runtime\\")
+}
+
+pub(crate) fn minecraft_window(exe: &str, title: &str, class: &str) -> bool {
+    if !java(exe) {
+        return false;
+    }
+    let label = title.trim().to_ascii_lowercase();
+    if label.contains("launcher") || label.contains("server") && class == "SunAwtFrame" {
+        return false;
+    }
+    let named = label
+        .split(|c: char| c.is_ascii_whitespace() || "*-:[]()".contains(c))
+        .any(|s| s == "minecraft");
+    match class {
+        "GLFW30" | "LWJGL" => named || minecraft_runtime(exe),
+        "SunAwtFrame" => {
+            label == "minecraft"
+                || label
+                    .strip_prefix("minecraft ")
+                    .is_some_and(|s| s.starts_with("1."))
+        }
+        _ => false,
+    }
+}
+
+fn minecraft(exe: &str, hwnd: HWND) -> bool {
+    if !java(exe) {
+        return false;
+    }
+    unsafe {
+        let mut title = [0u16; 512];
+        let mut class = [0u16; 128];
+        GetClassNameW(hwnd, class.as_mut_ptr(), class.len() as i32);
+        GetWindowTextW(hwnd, title.as_mut_ptr(), title.len() as i32);
+        minecraft_window(exe, &decode(&title), &decode(&class))
+    }
+}
+
 pub struct Detector {
     names: HashMap<String, String>,
     sent: HashMap<u32, usize>,
@@ -228,10 +284,24 @@ impl Detector {
             }
             let mut wins = windows();
             wins.sort_unstable();
-            wins.dedup_by_key(|x| x.0);
-            wins.into_iter()
-                .filter_map(|(pid, _)| path(pid))
-                .find_map(|s| library(&s))
+            let mut last = None;
+            for (pid, handle) in wins {
+                if last.as_ref().map(|(id, _)| *id) != Some(pid) {
+                    last = Some((pid, path(pid)));
+                }
+                let Some((_, Some(exe))) = &last else {
+                    continue;
+                };
+                if minecraft(exe, handle as HWND) {
+                    return Some("Minecraft Java".into());
+                }
+                if !java(exe) {
+                    if let Some(name) = library(exe) {
+                        return Some(name);
+                    }
+                }
+            }
+            None
         }
     }
     pub fn close_supported(&mut self, expired: bool) {

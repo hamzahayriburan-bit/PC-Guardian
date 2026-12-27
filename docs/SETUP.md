@@ -4,7 +4,7 @@
 
 For the animated dashboard use 64-bit Windows and [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). With automatic updates enabled in 2.x, wait for the ready indicator, exit via the tray and reopen the app. For a manual install, follow the steps below.
 
-Exit old instances from the tray. Extract the entire 3.0.2 ZIP once per PC. Open Yonetici.exe on the administrator PC and PC Guardian.exe on the tracked PC. Keep the folder. Existing usage and pairing data stay in the Windows account. Enable startup again on each PC. After signing in to the panel, confirm **Windows ile başlat ve otomatik bağlan**. Check the tray after Windows sign-in.
+Exit old instances from the tray. Extract the entire 3.0.3 ZIP once per PC. Open Yonetici.exe on the administrator PC and PC Guardian.exe on the tracked PC. Keep the folder. Existing usage and pairing data stay in the Windows account. Enable startup again on each PC. After signing in to the panel, confirm **Windows ile başlat ve otomatik bağlan**. Check the tray after Windows sign-in.
 
 Select **Güncellemeler** and confirm on each computer to enable automatic downloads. Click the same button again to disable downloads or check immediately. A ready update launches when you fully exit and reopen the program, including through Windows startup. Closing to the tray leaves the current version running. This applies to packaged builds only. The update check contacts GitHub over HTTPS and sends no usage records or credentials.
 
