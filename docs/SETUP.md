@@ -4,11 +4,19 @@
 
 For the animated dashboard use 64-bit Windows and [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). With automatic updates enabled in 2.x, wait for the ready indicator, exit via the tray and reopen the app. For a manual install, follow the steps below.
 
-Exit old instances from the tray. Extract the entire 3.0.4 ZIP once per PC. Open Yonetici.exe on the administrator PC and PC Guardian.exe on the tracked PC. Keep the folder. Existing usage and pairing data stay in the Windows account. Enable startup again on each PC. After signing in to the panel, confirm **Windows ile başlat ve otomatik bağlan**. Check the tray after Windows sign-in.
+Exit old instances from the tray. Extract the entire 3.1.0 ZIP once per PC. Open Yonetici.exe on the administrator PC and PC Guardian.exe on the tracked PC. Keep the folder. Existing usage and pairing data stay in the Windows account. Enable startup again on each PC. After signing in to the panel, confirm **Windows ile başlat ve otomatik bağlan**. Check the tray after Windows sign-in.
 
 Select **Güncellemeler** and confirm on each computer to enable automatic downloads. Click the same button again to disable downloads or check immediately. Starting in 3.0.4, both manual and automatic checks restart the app when a newer verified package is ready. Earlier Windows builds require a final restart from Updates or a full exit and relaunch. This applies to packaged builds only. The update check contacts GitHub over HTTPS and sends no usage records or credentials.
 
 Packages live under %LOCALAPPDATA%\Programs\PCGuardian. Keep the version registered for startup. The updates branch holds latest.json and versioned ZIPs. To publish a new build, update versions, build and test, then run v3/sign_package.py with the ZIP and the publisher key path. Publish both output files to the updates branch. Keep the private key offline between releases. Forks should change the feed URL and embed their own public key.
+
+## Windows 3.1.0 controls
+
+Connect both 3.1.0 apps before opening **Tools / Araçlar**. On the tracked PC, **Diagnostics** shows the detection source and last reset. In the connected panel, **Schedule** overrides the default daily limits until disabled. Bedtime can cross midnight. Rewards and refills do not override bedtime.
+
+For manual tracking, copy an executable name from Task Manager → Details into **Games**, one name per line, up to 32. Avoid shared runtimes and launchers. If multiple games run, one detected title receives the recorded gaming time. Game names and usage are stored locally and included in authenticated status responses. Reports show up to 32 titles. New activity alerts are for connected Windows panels.
+
+To reset a single budget, select **Everyday** or **Gaming**, then **Reset time / Süreyi sıfırla**. Choose **Refill / Hakkı yenile** to restore today's scheduled or default allowance, or **Set remaining to 0 / Kalanı 0 yap** to end it for today. Neither action deletes recorded usage.
 
 ## Phone access and notification privacy
 

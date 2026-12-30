@@ -251,11 +251,19 @@ fn minecraft(exe: &str, hwnd: HWND) -> bool {
 }
 
 pub struct Detector {
+    pub source: &'static str,
     minecraft_process: Option<Guard>,
     names: HashMap<String, String>,
     sent: HashMap<u32, usize>,
 }
 impl Detector {
+    #[cfg(test)]
+    pub fn fixture() -> Self {
+        // Unrelated games may be running on the developer PC.
+        let mut d = Self::new();
+        d.names.clear();
+        d
+    }
     pub fn new() -> Self {
         let cfg: Value = serde_json::from_str(include_str!("../config.json")).unwrap();
         Self {
@@ -267,13 +275,16 @@ impl Detector {
                 .collect(),
             sent: HashMap::new(),
             minecraft_process: None,
+            source: "idle",
         }
     }
-    pub fn detect(&mut self) -> Option<String> {
+    pub fn detect(&mut self, manual: &[String]) -> Option<String> {
+        self.source = "idle";
         unsafe {
             // A process handle remains tied to this JVM even if Windows reuses its PID.
             if let Some(process) = &self.minecraft_process {
                 if WaitForSingleObject(process.0, 0) == WAIT_TIMEOUT {
+                    self.source = "minecraft";
                     return Some("Minecraft Java".into());
                 }
                 self.minecraft_process = None;
@@ -285,8 +296,14 @@ impl Detector {
                 p.dwSize = size_of::<PROCESSENTRY32W>() as u32;
                 let mut ok = Process32FirstW(h, &mut p);
                 while ok != 0 {
-                    if let Some(title) = self.names.get(&decode(&p.szExeFile).to_lowercase()) {
+                    let file = decode(&p.szExeFile).to_lowercase();
+                    if let Some(title) = self.names.get(&file) {
+                        self.source = "known";
                         return Some(title.clone());
+                    }
+                    if manual.contains(&file) {
+                        self.source = "manual";
+                        return Some(file);
                     }
                     ok = Process32NextW(h, &mut p);
                 }
@@ -311,10 +328,12 @@ impl Detector {
                             self.minecraft_process = Some(process);
                         }
                     }
+                    self.source = "minecraft";
                     return Some("Minecraft Java".into());
                 }
                 if GetWindowTextLengthW(handle as HWND) > 0 && !java(exe) {
                     if let Some(name) = library(exe) {
+                        self.source = "library";
                         return Some(name);
                     }
                 }

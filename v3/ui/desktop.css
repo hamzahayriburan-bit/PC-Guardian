@@ -59,3 +59,24 @@ button{transition:background-color .16s,transform .16s,opacity .16s}
 #login input:focus{border-color:#65edc7;box-shadow:0 0 0 3px #65edc71f}
 @media(prefers-reduced-motion:reduce){#login,#login *{animation:none!important;transition:none!important}}
 #login .login-title>*{flex:0 1 auto}#login .login-title h2{margin:0}
+
+#center{max-width:780px;background:linear-gradient(145deg,#16243a,#0d1627);color:#ebf2ff;line-height:1.5;scrollbar-color:#405776 transparent}
+#center[open],#center section{animation:appear .25s ease-out}
+#center header,#center label,#center article,#center nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#center header{font-size:19px}#center small{color:#b5c7e3;font:13px monospace}
+#center nav{flex-wrap:wrap;justify-content:flex-start;gap:5px;margin:15px 0}
+#center button{background:#283954;color:#dee9ff;padding:8px 11px;margin:2px;font-size:13px}
+#center button.sel,#tools{background:#60e5c3;color:#092b28}
+#center button:disabled{opacity:.55}
+#center h3{color:#b2a4ff;font-weight:700;margin-top:20px}
+#center label,#center article{padding:8px 12px;background:#0a1425;margin:5px 0;border-radius:11px;overflow-wrap:anywhere}
+#center label strong{color:#75efd4}
+#center article span{flex:1}#center aside{flex:1;display:flex;background:#26334a;border-radius:10px;height:11px;overflow:hidden}
+#center aside i{background:#5de9c4}#center aside i+i{background:#b09aff}
+#center textarea,#center input,#center select{background:#19293e;color:#ebf2ff;border:1px solid #3b506e;border-radius:9px;padding:6px;accent-color:#61eaca}
+#center input[type=checkbox]{width:20px;height:20px}#center input[type=number]{width:22%}
+#center textarea{width:100%;height:180px;font:14px monospace}
+body[data-theme=violet] #shell,body[data-theme=violet] #center{filter:hue-rotate(103deg)}
+body[data-theme=ocean] #shell,body[data-theme=ocean] #center{filter:hue-rotate(38deg)}
+body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){#center[open],#center section{animation:none}}

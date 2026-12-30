@@ -60,7 +60,10 @@ impl Client {
         Ok(())
     }
     pub fn tick(&mut self, env: &Env) -> Result<()> {
-        let g = self.detector.detect();
+        let previous = self.game.clone();
+        let g = self.detector.detect(&self.book.rules.games);
+        self.book.source = self.detector.source.into();
+        self.book.game = g.clone();
         if self.game != g {
             self.start = Instant::now();
             self.game = g;
@@ -77,6 +80,18 @@ impl Client {
         for (i, b) in self.book.b.iter_mut().enumerate() {
             let before = b.used_seconds;
             b.tick(dt, self.active && i == mode);
+            if i == 1 && b.used_seconds > before {
+                if let Some(name) = &previous {
+                    let map = b.played.entry(b.date.clone()).or_default();
+                    let key: String = name.chars().take(48).collect();
+                    let key = if map.len() >= 63 && !map.contains_key(&key) {
+                        "…".into()
+                    } else {
+                        key
+                    };
+                    *map.entry(key).or_default() += b.used_seconds - before;
+                }
+            }
             self.dirty[i] |= b.used_seconds != before;
             let left = b.left();
             let threshold = if left == 0 {
@@ -101,12 +116,10 @@ impl Client {
         if !over || mode == 0 {
             env.prune(|v| v["type"] != "grace")
         }
-        if over && b.deadline == 0. {
-            b.deadline = budget::now() + if mode == 1 { 300. } else { 0. };
-            self.dirty[mode] = true;
-            if mode == 1 {
-                env.notice(json!({"type":"grace","gaming":true,"deadline":b.deadline}));
-            }
+        if over && mode == 1 && b.deadline == 0. {
+            b.deadline = budget::now() + 300.;
+            self.dirty[1] = true;
+            env.notice(json!({"type":"grace","gaming":true,"deadline":b.deadline}));
         }
         if !env.testing {
             self.detector
@@ -176,7 +189,10 @@ impl Client {
                     .into()
             }
         }
-        json!({"game":self.game,"status":status,"badge":env.t(badge),"used":clock(b.used_seconds as u64),
+        if g.sleeping {
+            status = format!("{} · {}", env.t("Uyku saati|Bedtime"), status);
+        }
+        json!({"diagnosis":{"source":self.book.source,"reset":b.reset_at,"night":g.sleeping,"day":b.date},"game":self.game,"status":status,"badge":env.t(badge),"used":clock(b.used_seconds as u64),
  "remote":self.listen,"remoteLabel":env.t(if self.listen{"Yerel yönetim açık|Remote access on"}else{"Uzaktan yönetim|Remote control"}),
  "ask":env.t(if b.requested+g.requested>0{"Talebi düzenle|Edit request"}else{"Ek süre iste|Request time"}),
  "requests":{"everyday":[b.requested,b.reason],"gaming":[g.requested,g.reason]},
@@ -203,10 +219,12 @@ impl Client {
             env.post(json!({"toast":env.t("Talep güncellendi|Request updated"),"close":true}));
             return Ok(());
         }
-        if !matches!(
-            op,
-            "exit" | "startup" | "remote" | "requestSetup" | "restart"
-        ) {
+        // Env::exit(true) requires a newer signed update and spawns it before exiting.
+        if op == "restart" {
+            self.flush()?;
+            return env.exit(true);
+        }
+        if !matches!(op, "exit" | "startup" | "remote" | "requestSetup") {
             return Ok(());
         }
         let setup = matches!(op, "remote" | "requestSetup") && self.auth.is_null();
@@ -225,9 +243,9 @@ impl Client {
             )
         }
         match op {
-            "exit" | "restart" => {
+            "exit" => {
                 self.flush()?;
-                env.exit(op == "restart")?
+                env.exit(false)?
             }
             "startup" => env.toggle("", "")?,
             _ => {

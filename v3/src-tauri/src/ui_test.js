@@ -17,8 +17,20 @@
    document.querySelector('[data-admin-cat=gaming]').click();
    require(el('admin-clock').textContent==='02:00:00','gaming clock');
    el('btn-history').click();require(el('history').open,'history');el('history').close();
+   sample.plus={canReset:true,rules:{games:[],week:null,night:null,alerts:[false,false,false]},played:[['Minecraft',[5,5,5]]],source:'minecraft'};
+   window.receive({login:false,lang:'tr',startup:true,online:true,connection:'Online',note:'',day:'2026-12-26',days:[['2026-12-26',60,30]],events:[],budgets:{everyday:sample,gaming:sample}});
+   el('btn-reset-time').click();require(el('reset-time').open&&el('refill').textContent.includes('120'),'reset');
+   el('cancel-reset').click();require(!el('reset-time').open,'cancel reset');
+   el('tools').click();require(el('center').textContent.includes('Minecraft'),'report');
+   for(let i=1;i<8;i++){
+    el('center').querySelectorAll('nav:first-of-type button')[i].click();
+    if(i===1)require(el('center').querySelectorAll('input[type=number]').length===14,'schedule');
+    if(i===2)require(el('center').querySelector('textarea'),'games');
+   }
+   el('done').click();
    el('btn-change-limit').click();require(el('modal-limit').open,'limit');
   }else{
+   el('tools').click();require(el('center').open,'client tools');el('done').click();
    window.receive({auth:'remote',create:true,required:false});
    require(el('auth').open,'remote');el('cancel').click();
    window.receive({lang:'en',timers:{mode:'gaming',everydayLeft:3600,everydayTotal:10800,gamingTotal:7200,gamingLeft:600,gamingElapsed:6600},game:'Test',requests:{gaming:[15,''],everyday:[0,'']},remote:true,remoteLabel:'Test',ask:'Test',badge:'Test',used:'02:00:00',status:'Active'});

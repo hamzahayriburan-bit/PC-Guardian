@@ -175,6 +175,41 @@ impl Admin {
             self.saved[&key] = json!(ip);
             write(&self.path, &serde_json::to_vec(&self.saved)?)?;
         }
+        if self.online && v["plus"].is_object() {
+            let flags = &v["plus"]["rules"]["alerts"];
+            let old = txt(&self.snapshot["plus"], "game").to_owned();
+            let new = txt(&v["plus"], "game");
+            let mut messages = vec![];
+            if old != new {
+                if !old.is_empty() && flags[1] == true {
+                    messages.push(format!("{} · {}", old, env.t("Oyun kapandı|Game ended")));
+                }
+                if !new.is_empty() && flags[0] == true {
+                    messages.push(format!("{} · {}", new, env.t("Oyun açıldı|Game started")));
+                }
+            }
+            if flags[2] == true {
+                let (prev, current) = if new.is_empty() {
+                    (&self.snapshot, &v)
+                } else {
+                    (&self.snapshot["game"], &v["game"])
+                };
+                if [900, 300]
+                    .iter()
+                    .any(|&n| seconds(prev) > n && seconds(current) <= n)
+                {
+                    messages.push(format!(
+                        "{} · {}",
+                        env.t("Kalan süre|Time left"),
+                        clock(seconds(current))
+                    ));
+                }
+            }
+            for message in messages {
+                self.log(env, message.clone());
+                env.notice(json!({"type":"activity","text":message,"gaming":!new.is_empty()||!old.is_empty()}));
+            }
+        }
         self.snapshot = v;
         self.online = true;
         self.connected = true;
@@ -296,6 +331,19 @@ impl Admin {
                 }
                 n = b["requested"].as_u64().unwrap_or(0);
                 suffix = format!(":{ident}");
+            }
+            "rules" => {
+                ensure!(self.snapshot["plus"].is_object());
+                gaming = false;
+                n = 1;
+            }
+            "refill" | "exhaust" => {
+                ensure!(
+                    self.snapshot["plus"]["canReset"] == true && d["day"] == self.snapshot["day"],
+                    "Refresh device"
+                );
+                suffix = format!(":{}", txt(d, "day"));
+                n = 1;
             }
             "subtract" | "limit" | "add" => {
                 ensure!(d["day"] == self.snapshot["day"], "Day changed");

@@ -35,8 +35,31 @@ window.mount=({state,render,showToast,fmtClock})=>{
   for(const [id,action] of [['btn-add-today','add'],['btn-deduct-today','subtract']]){
    click(id,()=>{const n=$('input-minutes');n.required=true;if(n.reportValidity()){command(action,Number(n.value));n.value=''}});
   }
+  const reset=document.createElement('button');
+  reset.type='button';reset.id='btn-reset-time';reset.className=$('btn-change-limit').className;
+  $('btn-change-limit').parentElement.before(reset);
+  insert(document.body,'<dialog class="sheet" id="reset-time"><h2></h2><p></p><div><button id="refill"></button><button id="exhaust" style="background:#ffabae;color:#461519"></button><button id="cancel-reset" style="background:#26344f;color:white"></button></div></dialog>');
+  const box=$('reset-time');
+  click('cancel-reset',()=>box.close());
+  reset.onclick=()=>{
+   const category=state.activeCat,day=live.day;
+   const title=category==='gaming'?t('Oyun','Gaming'):t('Normal kullanım','Everyday');
+   box.querySelector('h2').textContent=title+' · '+day;
+   const limit=live.budgets[category].base;
+   box.querySelector('p').textContent=t('Günlük hakkı yenilersen bugünkü ek süre, kesintiler ve bekleyen talep temizlenir. Kalanı sıfırlarsan süre şimdi biter. Kullanım geçmişi, program ve uyku saati korunur.','Refilling clears today’s adjustments and pending request. Setting time to zero ends the allowance now. History, schedule and bedtime are preserved.');
+   text('refill',t('Hakkı yenile','Refill')+' · '+limit+t(' dk',' min'));
+   text('exhaust',t('Kalanı 0 yap','Set remaining to 0'));
+   text('cancel-reset',t('Vazgeç','Cancel'));
+   for(const action of ['refill','exhaust'])click(action,()=>{
+    box.close();
+    if(live.day!==day||!live.online||live.busy)return showToast(t('Bilgileri yenileyip tekrar dene','Refresh and retry'));
+    send(action,{category,day});
+   });
+   box.showModal();
+  };
   click('btn-change-limit',()=>{
-   $('input-new-limit').value=live.budgets[state.activeCat].base;
+   if(live.budgets.everyday.plus?.rules.week){showToast(t('Haftalık program aktif. Araçlar → Program bölümünden düzenle.','Weekly schedule active. Edit it in Tools → Schedule.'));return}
+   $('input-new-limit').value=live.budgets[state.activeCat].defaultBase??live.budgets[state.activeCat].base;
    $('modal-limit').showModal();
   });
   for(const id of ['close-limit-modal','cancel-limit-modal'])click(id,()=>$('modal-limit').close());
@@ -84,7 +107,7 @@ window.mount=({state,render,showToast,fmtClock})=>{
     if(d.version)text('login-version','v'+d.version);
     $('input-minutes').value='';
     state.activeCat='everyday';
-    for(const dialog of all('dialog[open]'))dialog.close();
+
     text('lang-label',t('EN','TR'));
     document.querySelector('[data-i18n=snow]').textContent=t('Kar','Snow');
     $('btn-updates').querySelector('[data-i18n]').textContent=t('Güncellemeler','Updates');
@@ -120,13 +143,18 @@ window.mount=({state,render,showToast,fmtClock})=>{
    else if(feedback.dataset.busy==='yes'||feedback.dataset.note!==d.note&&feedback.dataset.note&& !d.note.includes('2 san')&&!d.note.includes('2 sec'))showToast(d.note);
    feedback.dataset.busy=d.busy?'yes':'no';feedback.dataset.note=d.note;
    all('[data-quick-min],#btn-add-today,#btn-deduct-today,#btn-change-limit').forEach(x=>x.disabled=!d.online||d.busy);
+   const reset=$('btn-reset-time');
+   reset.hidden=!d.budgets.everyday.plus?.canReset;
+   reset.disabled=!d.online||d.busy||!d.day;
+   reset.textContent=t('Süreyi sıfırla','Reset time');
+   if(!d.online||!d.budgets.everyday.plus?.canReset)$('reset-time').close();
    $('btn-deduct-today').disabled||=!b.remaining||!d.day;
    const h=$('history'),[days,events]=h.querySelectorAll('pre');
    h.querySelector('h2').textContent=t('Kullanım geçmişi','Usage history');
-   h.querySelector('p').textContent=t('Bağlantı geçmişi','Connection history');
+   h.querySelector('p').textContent=t('Bağlantı ve etkinlik geçmişi','Connection and activity history');
    h.querySelector('button').textContent=t('Tamam','Close');
    days.textContent=t('Tarih           Normal       Oyun         Toplam','Date            Everyday     Gaming       Total')+'\n'+d.days.map(([date,n,g])=>[date,fmtClock(n),fmtClock(g),fmtClock(n+g)].join('     ')).join('\n');
-   events.textContent=d.events.join('\n')||t('Kesinti yok','No outages');
+   events.textContent=d.events.join('\n')||t('Kayıt yok','No events');
   }else{
    Object.assign(state,d.timers);render();
    text('everyday-used',d.used);text('gaming-app-name',d.game||t('Oyun açık değil','No game running'));
@@ -140,6 +168,7 @@ window.mount=({state,render,showToast,fmtClock})=>{
   $('toggle-startup').setAttribute('aria-checked',String(d.startup));
   text('lang-label',t('EN','TR'));
  }
+ const tools=window.tools({admin,t,$,get:()=>live,fmtClock});
  const extra=window.extras({admin,t,insert,$,click});
  window.receive=data=>{if(data.version&&!data.settings)text("app-version","v"+data.version);const e={data};if(extra(data))return;
   if('quiet' in e.data){
@@ -155,17 +184,18 @@ window.mount=({state,render,showToast,fmtClock})=>{
    code.textContent=e.data.pairing;box.querySelector('button').textContent=t('Tamam','OK');
    box.showModal();return;
   }
-  if(e.data.toast){if(e.data.close)$('modal-request').close();showToast(e.data.toast);return}
+  if(e.data.toast){if(e.data.updated)tools(true);if(e.data.close)$('modal-request').close();showToast(e.data.toast);return}
   const next=e.data;
   const left=admin?next.budgets?.[state.activeCat]?.remaining:next.timers?.everydayLeft;
   const game=admin?0:next.timers?.gamingLeft;
   document.documentElement.classList.toggle('steady',!!lastLeft&&Math.abs(lastLeft.left-left)<=2&&Math.abs(lastLeft.game-game)<=2);
   lastLeft={left,game};
+  if(admin&&next.login&&!live.login)for(const dialog of all('dialog[open]'))dialog.close();
   live=next;lang=state.lang=live.lang;
   $('btn-updates').querySelector('[data-i18n]').textContent=/^v\d/.test(live.update)?live.update+' ↻':t('Güncellemeler','Updates');
   if(prev&&prev!==live.update)showToast(live.update);
   prev=live.update;
-  draw();if(/^v\d/.test(live.update))$('btn-updates').querySelector('[data-i18n]').textContent=live.update+' ↻';if(!window.painted){window.painted=true;send('painted')}
+  draw();tools();if(/^v\d/.test(live.update))$('btn-updates').querySelector('[data-i18n]').textContent=live.update+' ↻';if(!window.painted){window.painted=true;send('painted')}
  };
  send('ready');
 };

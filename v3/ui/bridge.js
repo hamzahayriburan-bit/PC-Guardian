@@ -17,17 +17,17 @@ window.manageEffects=(state,paint,ripples,particles,reduced)=>{
  // Preserve motion speed at any refresh rate without rendering 360 frames/s.
  let snowTimer=0,lastReport=0,intervals=[];
 
- let nextFrame=0;
+ let nextFrame=0,step=1000/60,visible=40;
  function onFrame(timestamp){
   if(timestamp>=nextFrame-0.5){
-   nextFrame=(timestamp-nextFrame>=1000/60?timestamp:nextFrame)+1000/60;
+   nextFrame=(timestamp-nextFrame>=step?timestamp:nextFrame)+step;
    snowfall();
   }else snowTimer=requestAnimationFrame(onFrame);
  }
  function snowfall(){
   const now=performance.now();
   const height=innerHeight+12;
-  for(const [dot,start,period] of sprites){
+  for(const [dot,start,period] of sprites.slice(0,visible)){
    const f=(start+now/period)%1;
    dot.style.transform='translate3d('+Math.round(16*Math.sin(6.283*f))+'px,'+(f*height).toFixed(2)+'px,0)';
   }
@@ -45,7 +45,10 @@ window.manageEffects=(state,paint,ripples,particles,reduced)=>{
  }
  function sync(){
   const quiet=document.hidden||document.documentElement.classList.contains('quiet');
-  snow.hidden=quiet||!state.snowOn||reduced;
+  step=1000/(localStorage.motion==='eco'?30:60);
+  visible=Number(localStorage.flakeCount)||40;
+  sprites.forEach(([dot],i)=>dot.hidden=i>=visible);
+  snow.hidden=localStorage.motion==='off'||quiet||!state.snowOn||reduced;
   cancelAnimationFrame(snowTimer);
   nextFrame=0;
   if(!snow.hidden){snowTimer=requestAnimationFrame(onFrame)}
@@ -53,7 +56,7 @@ window.manageEffects=(state,paint,ripples,particles,reduced)=>{
  }
  for(const event of ['snowchange','performancechange'])window.addEventListener(event,sync);
  document.addEventListener('visibilitychange',sync);
- document.addEventListener('pointerdown',()=>{if(!reduced&&!frame)frame=requestAnimationFrame(burst)});
+ document.addEventListener('pointerdown',()=>{if(!reduced&&!frame&&localStorage.motion!=='off')frame=requestAnimationFrame(burst)});
  sync();
  Object.defineProperty(window,'collectFrames',{set(){
   setTimeout(()=>{window.measureSnow=true},16000);

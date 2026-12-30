@@ -266,12 +266,12 @@ fn minecraft_switches_budgets() {
 #[test]
 fn window_probe() {
     if std::env::var_os("PCG_MINECRAFT_FIXTURE").is_some() {
-        let mut d = win::Detector::new();
-        assert_eq!(d.detect().as_deref(), Some("Minecraft Java"));
+        let mut d = win::Detector::fixture();
+        assert_eq!(d.detect(&[]).as_deref(), Some("Minecraft Java"));
         std::thread::sleep(Duration::from_millis(2200));
-        assert_eq!(d.detect().as_deref(), Some("Minecraft Java"));
+        assert_eq!(d.detect(&[]).as_deref(), Some("Minecraft Java"));
         std::thread::sleep(Duration::from_millis(2500));
-        assert_eq!(d.detect(), None);
+        assert_eq!(d.detect(&[]), None);
     }
 }
 
@@ -313,6 +313,104 @@ fn missing_or_zero_limits_recover() -> Result<()> {
     let x = budget::Book::load(dir.clone())?;
     assert_eq!(x.b[0].left(), 10800);
     assert_eq!(x.b[1].left(), 7100);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn weekly_and_night_rules() -> Result<()> {
+    let dir = folder();
+    let mut book = budget::Book::load(dir.clone())?;
+    let mut week = [[60, 45]; 7];
+    week[6] = [90, 120];
+    let cmd = |night: [u32; 2]| json!({"action":"rules","reply":json!({"games":["game.exe"],"alerts":[true,false,true],"week":week,"night":night}).to_string()});
+    book.command(&cmd([1320, 420]))?;
+    assert!(book.command(&cmd([450, 450])).is_err());
+    let mut b = budget::Book::load(dir.clone())?;
+    b.apply(6, 1320);
+    assert_eq!(b.b[0].left(), 5400);
+    assert_eq!(b.b[1].left(), 0);
+    b.apply(0, 419);
+    assert_eq!(b.b[1].left(), 0);
+    b.apply(0, 420);
+    assert_eq!(b.b[1].left(), 2700);
+    assert_eq!(b.b[0].base, 180);
+    assert_eq!(b.rules.games, ["game.exe"]);
+    b.b[1]
+        .played
+        .entry(budget::today())
+        .or_default()
+        .insert("Minecraft".into(), 80.);
+    let (v, _) = b.command(&json!({"action":"status"}))?;
+    assert_eq!(v["plus"]["played"][0][1], json!([80, 80, 80]));
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn schedule_over_tls_and_custom_detector() -> Result<()> {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let dir = folder();
+    let password = "local-test-310";
+    let auth = net::setup(&dir, password)?;
+    let login = net::Login {
+        ip: "127.0.0.1".into(),
+        code: txt(&auth, "code").into(),
+        password: password.into(),
+    };
+    let state = std::sync::Mutex::new(budget::Book::load(dir.clone())?);
+    let port = net::serve(&dir, auth, 0, move |v| {
+        Ok(state.lock().unwrap().command(&v)?.0)
+    })?;
+    let exe = std::env::current_exe()?
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .to_lowercase();
+    let mut rules = json!({"week":[[80,60],[80,60],[80,60],[80,60],[80,60],[110,90],[110,90]],"night":null,"alerts":[true,true,false],"games":[exe]});
+    assert_eq!(
+        login.request("rules", 1, &rules.to_string(), port)?["plus"]["rules"],
+        rules
+    );
+    rules["games"] = json!(["../invalid.exe"]);
+    assert!(login.request("rules", 1, &rules.to_string(), port).is_err());
+    let book = budget::Book::load(dir.clone())?;
+    assert_eq!(book.rules.games, [exe.clone()]);
+    let mut detector = win::Detector::fixture();
+    assert_eq!(detector.detect(&book.rules.games), Some(exe.clone()));
+    let v = login.request("game_add", 15, "", port)?;
+    assert_eq!(v["game"]["bonus"], 15.);
+    assert_eq!(v["plus"]["rules"]["games"][0], exe);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn reset_only_selected_budget_and_keep_history() -> Result<()> {
+    let dir = folder();
+    let mut b = budget::Book::load(dir.clone())?;
+    b.b[1].used_seconds = 600.;
+    b.b[1].bonus = 15.;
+    b.b[1].deducted = 120;
+    b.ask(1, 10, "test")?;
+    let call = |op: &str| json!({"action":format!("{op}:{}",budget::today()),"minutes":1});
+    assert_eq!(
+        b.command(&json!({"action":"game_refill:2000-01-01","minutes":1}))?
+            .0["day_changed"],
+        true
+    );
+    assert_eq!(b.b[1].used_seconds, 600.);
+    let v = b.command(&call("game_refill"))?.0;
+    assert_eq!(v["history"][0][2], 600);
+    assert_eq!(v["game"]["remaining"], 7200);
+    assert_eq!(v["game"]["requested"], 0);
+    assert_eq!(b.command(&call("exhaust"))?.0["remaining"], 0);
+    let mut x = budget::Book::load(dir.clone())?;
+    assert_eq!(x.b[0].left(), 0);
+    assert_eq!(x.b[1].left(), 7200);
+    assert_eq!(x.command(&call("refill"))?.0["remaining"], 10800);
+    x.b[1].reset("2099-01-01");
+    assert_eq!(x.b[1].history[&budget::today()], 600);
     fs::remove_dir_all(dir)?;
     Ok(())
 }

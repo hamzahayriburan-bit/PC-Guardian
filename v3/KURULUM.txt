@@ -1,13 +1,26 @@
-PC Guardian 3.0.4 • Windows x64
+PC Guardian 3.1.0 • Windows x64
 
 1. ZIP dosyasını kalıcı bir klasöre çıkart. WebView2Loader.dll ve _internal klasörü uygulamaların yanında kalmalı. Windows x64 ve Microsoft Edge WebView2 Runtime gerekir.
 2. Aynı bilgisayardaki eski sürümün tepsi simgesinden tamamen çık. X yalnızca pencereyi gizler. Eski uygulama açıksa ikinci kopya açılmaz.
 3. Yönetici bilgisayarında Yonetici.exe, takip edilen bilgisayarda PC Guardian.exe çalıştır. İki bilgisayarda da aynı anda geçmek gerekmez. İstemci açılır açılmaz süre takibi başlar.
 4. Yönetici panelinde kayıtlı cihazı seçip uygulama şifrenle bağlan. Adres değiştiyse Cihazları ara düğmesini kullan. İlk eşleştirmede kodları karşılaştır.
-5. Bu sürüm 2.x ile aynı Windows kullanıcı kayıtlarını kullanır. Yaptığın süre değişiklikleri gerçektir. Ayrı bir 3.0.4 hesabı oluşturma. Yerel 3.0.4 deneme paketini kullandıysan son sürümü bu ZIP içinden aç.
-6. 3.0.4’ü kalıcı kullanmak istersen her bilgisayarda yeni sürümün başlangıç anahtarını kapatıp aç. Yönetici otomatik girişi şifreyi Windows Kimlik Bilgisi Yöneticisi'ne kaydeder.
+5. Bu sürüm 2.x ile aynı Windows kullanıcı kayıtlarını kullanır. Yaptığın süre değişiklikleri gerçektir. Ayrı bir 3.1.0 hesabı oluşturma. Yerel 3.1.0 deneme paketini kullandıysan son sürümü bu ZIP içinden aç.
+6. 3.1.0’ı kalıcı kullanmak istersen her bilgisayarda yeni sürümün başlangıç anahtarını kapatıp aç. Yönetici otomatik girişi şifreyi Windows Kimlik Bilgisi Yöneticisi'ne kaydeder.
 7. Yeni imzalı paket doğrulanınca uygulama kendiliğinden yeniden açılır ve güncellendi mesajını gösterir.
 8. Kar düğmesi kar efektini kapatır. Sistem tepsisindeyken görsel efektler durur, takip ve bildirimler çalışır.
 
 9. Mobil veri için telefonda ve izlenen bilgisayarda Tailscale kullan. Telefona bu bilgisayarın 100.x adresini gir. Gelen TCP 47836 erişimini yalnız yöneticilerin cihazlarına ver.
 10. Bildirimler isteğe bağlıdır. Sadece FCM gönderme yetkili servis hesabı JSON dosyanı izlenen bilgisayarda %LOCALAPPDATA%\PCGuardian\fcm.json olarak sakla. Bu kullanıcı dosyayı okuyabilir. Özel anahtarı uygulama klasörüne veya GitHub’a koyma. Her telefonda bağlantı kurup bildirimleri ayrıca aç. Kayıtlı tüm telefonları kaldırmak için uygulama kapalıyken phones.json dosyasını yeniden adlandır.
+
+3.1.0 • Araçlar
+İki Windows uygulamasını da güncelle. Yönetici panelinde bağlandıktan sonra Araçlar’a gir.
+Program: Pazartesiden pazara normal ve oyun dakikalarını ayrı belirle. Haftalık program standart limitlerin yerini alır. Devre dışı bırakınca standart limitler geri gelir.
+Uyku saatinde oyun hakkı geçici olarak durur. Desteklenen oyunlara 5 dakika sonra kapatma isteği gönderilir. Manuel eklenen oyunlar ve Minecraft için yalnızca uyarı gösterilir.
+Oyunlar: Görev Yöneticisi > Ayrıntılar bölümündeki EXE adlarını satır satır gir. Başlatıcı veya ortak Java işlemi ekleme.
+İstatistik: Bugün, son 7 ve son 30 günlük kullanımı incele. Oyun adı kayıtları bu sürümle başlar.
+Bildirimler: Yönetici paneli bağlıyken oyun açılışı, kapanışı ve kalan süre uyarılarını seç.
+Ödül: Bugüne ek oyun dakikası tanımla. Tanılama: Algılama yöntemini ve en son günlük yenilemeyi gör.
+Görünüm ve Yenilikler iki uygulamada da kullanılabilir.
+
+Süreyi sıfırla: Yönetici panelinde Normal veya Oyun sekmesini seç. Hakkı yenile bugün için geçerli limiti geri verir. Kalanı 0 yap seçili süreyi bugün bitirir. Kullanım geçmişi korunur.
+İmzalı yeni sürüme geçişte istemci yönetici şifresi istemez. Uygulamadan çıkış ve korunan ayarlar için şifre gereklidir.

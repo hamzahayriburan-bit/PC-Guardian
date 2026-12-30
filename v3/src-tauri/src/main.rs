@@ -457,7 +457,7 @@ impl Env {
                     self.last = d;
                     if announce {
                         announce = false;
-                        self.post(json!({"toast":format!("PC Guardian v{} {}",update::VERSION,self.t("güncellendi|updated"))}));
+                        self.post(json!({"updated":true,"toast":format!("PC Guardian v{} {}",update::VERSION,self.t("güncellendi|updated"))}));
                         let _ = write(&update::seen(self.admin), update::VERSION.as_bytes());
                     }
                 }

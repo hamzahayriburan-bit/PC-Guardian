@@ -1,4 +1,44 @@
 use crate::*;
+use chrono::{Datelike, Timelike};
+
+#[derive(Default, Clone, Serialize, Deserialize)]
+pub struct Rules {
+    pub week: Option<[[u32; 2]; 7]>,
+    pub night: Option<[u32; 2]>,
+    pub games: Vec<String>,
+    pub alerts: [bool; 3],
+}
+impl Rules {
+    fn validate(&self) -> Result<()> {
+        if let Some(w) = self.week {
+            ensure!(w.iter().flatten().all(|n| (1..=1440).contains(n)));
+        }
+        if let Some([a, b]) = self.night {
+            ensure!(a != b && a < 1440 && b < 1440);
+        }
+        ensure!(self.games.len() <= 32);
+        for g in &self.games {
+            ensure!(
+                g.len() > 4
+                    && g.len() <= 64
+                    && g.ends_with(".exe")
+                    && g.bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b" ._()-".contains(&c))
+            );
+        }
+        Ok(())
+    }
+    pub fn asleep(&self, m: u32) -> bool {
+        self.night.is_some_and(|[a, b]| {
+            if a < b {
+                a <= m && m < b
+            } else {
+                m >= a || m < b
+            }
+        })
+    }
+}
+
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,9 +47,16 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Budget {
     pub date: String,
     pub base: u32,
+    #[serde(skip)]
+    pub planned: Option<u32>,
+    #[serde(skip)]
+    pub sleeping: bool,
+    pub reset_at: String,
+    pub played: BTreeMap<String, BTreeMap<String, f64>>,
     pub bonus: f64,
     pub deducted: u64,
     pub used_seconds: f64,
+    pub prior_seconds: f64,
     pub deadline: f64,
     pub requested: u32,
     pub request_id: Option<String>,
@@ -36,9 +83,13 @@ fn note(s: &str) -> Result<String> {
 }
 impl Budget {
     pub fn total(&self) -> u64 {
-        (((self.base as f64 + self.bonus) * 60.).round() as u64).saturating_sub(self.deducted)
+        (((self.planned.unwrap_or(self.base) as f64 + self.bonus) * 60.).round() as u64)
+            .saturating_sub(self.deducted)
     }
     pub fn left(&self) -> u64 {
+        if self.sleeping {
+            return 0;
+        }
         self.total().saturating_sub(self.used_seconds as u64)
     }
     pub fn reset(&mut self, day: &str) -> bool {
@@ -47,12 +98,19 @@ impl Budget {
         }
         let mut history = std::mem::take(&mut self.history);
         if !self.date.is_empty() {
-            history.insert(self.date.clone(), self.used_seconds as u64);
+            history.insert(
+                self.date.clone(),
+                (self.prior_seconds + self.used_seconds) as u64,
+            );
         }
         while history.len() > 29 {
             history.pop_first();
         }
+        let mut played = std::mem::take(&mut self.played);
+        played.retain(|k, _| history.contains_key(k));
         *self = Self {
+            played,
+            reset_at: chrono::Local::now().format("%Y-%m-%d %H:%M").to_string(),
             date: day.to_string(),
             base: self.base,
             history,
@@ -70,7 +128,7 @@ impl Budget {
         (self.deadline - now()).ceil() as u64
     }
     fn status(&self) -> Value {
-        json!({"day":self.date,"base":self.base,"bonus":(self.bonus*100.).round()/100.,"deducted":self.deducted,"used":self.used_seconds as u64,"remaining":self.left(),"grace":self.grace(),"request_id":self.request_id,"requested":self.requested,"reason":self.reason})
+        json!({"day":self.date,"base":self.planned.unwrap_or(self.base),"defaultBase":self.base,"bonus":(self.bonus*100.).round()/100.,"deducted":self.deducted,"used":self.used_seconds as u64,"remaining":self.left(),"grace":self.grace(),"request_id":self.request_id,"requested":self.requested,"reason":self.reason})
     }
     fn ask(&mut self, n: u32, reason: &str) -> Result<()> {
         ensure!(n <= 1440, "0–1440");
@@ -97,12 +155,25 @@ impl Budget {
     }
 }
 pub struct Book {
+    pub rules: Rules,
+    pub game: Option<String>,
+    pub source: String,
     pub b: [Budget; 2],
     pub dir: PathBuf,
 }
 impl Book {
     pub fn load(dir: PathBuf) -> Result<Self> {
+        let path = dir.join("rules.json");
+        let rules: Rules = if path.exists() {
+            serde_json::from_slice(&fs::read(path)?)?
+        } else {
+            Rules::default()
+        };
+        rules.validate()?;
         let mut x = Self {
+            rules,
+            game: None,
+            source: String::new(),
             dir,
             b: Default::default(),
         };
@@ -150,7 +221,47 @@ impl Book {
                 changed = true;
             }
         }
+        let time = chrono::Local::now();
+        self.apply(
+            time.weekday().num_days_from_monday() as usize,
+            time.hour() * 60 + time.minute(),
+        );
         Ok(changed)
+    }
+    pub fn apply(&mut self, weekday: usize, m: u32) {
+        for (i, b) in self.b.iter_mut().enumerate() {
+            b.planned = self.rules.week.map(|w| w[weekday][i]);
+            b.sleeping = i == 1 && self.rules.asleep(m);
+            if b.left() > 0 {
+                b.deadline = 0.;
+            }
+        }
+    }
+    fn reports(&self) -> Value {
+        let today = chrono::Local::now().date_naive();
+        let mut totals = BTreeMap::<String, [u64; 3]>::new();
+        for (day, games) in &self.b[1].played {
+            let Ok(date) = chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d") else {
+                continue;
+            };
+            let age = (today - date).num_days();
+            for (name, seconds) in games {
+                let counts = totals.entry(name.clone()).or_default();
+                for (i, n) in [1, 7, 30].into_iter().enumerate() {
+                    if (0..n).contains(&age) {
+                        counts[i] += *seconds as u64;
+                    }
+                }
+            }
+        }
+        let mut rows: Vec<_> = totals.into_iter().collect();
+        rows.sort_by_key(|(_, n)| std::cmp::Reverse(n[2]));
+        rows.truncate(32);
+        // Leave room for budgets, request messages and history in the 16 KiB mobile protocol.
+        while serde_json::to_vec(&rows).map_or(false, |data| data.len() > 6800) {
+            rows.pop();
+        }
+        json!(rows)
     }
     pub fn ask(&mut self, i: usize, n: u32, s: &str) -> Result<()> {
         self.roll()?;
@@ -164,6 +275,7 @@ impl Book {
     }
     fn status(&self) -> Value {
         let mut v = self.b[0].status();
+        v["plus"] = json!({"canReset":true,"rules":self.rules,"game":self.game,"source":self.source,"reset":self.b[0].reset_at,"night":self.b[1].sleeping,"played":self.reports(),"version":update::VERSION});
         v["game"] = self.b[1].status();
         let days: BTreeSet<_> = self
             .b
@@ -177,7 +289,7 @@ impl Book {
                 .map(|day| {
                     let val = |b: &Budget| {
                         if day == &&b.date {
-                            b.used_seconds as u64
+                            (b.prior_seconds + b.used_seconds) as u64
                         } else {
                             *b.history.get(*day).unwrap_or(&0)
                         }
@@ -191,6 +303,14 @@ impl Book {
     pub fn command(&mut self, d: &Value) -> Result<(Value, Option<Value>)> {
         self.roll()?;
         let action = txt(d, "action");
+        if action == "rules" {
+            let next: Rules = serde_json::from_str(txt(d, "reply"))?;
+            next.validate()?;
+            write(&self.dir.join("rules.json"), &serde_json::to_vec(&next)?)?;
+            self.rules = next;
+            self.roll()?;
+            return Ok((self.status(), None));
+        }
         if action == "status" {
             return Ok((self.status(), None));
         }
@@ -201,7 +321,28 @@ impl Book {
         let reply = note(txt(d, "reply"))?;
         let old = self.b[i].clone();
         let mut decision = None;
-        if matches!(kind, "approve" | "reject") {
+        if matches!(kind, "refill" | "exhaust") {
+            if id != old.date {
+                let mut v = self.status();
+                v["day_changed"] = json!(true);
+                return Ok((v, None));
+            }
+            let b = &mut self.b[i];
+            if kind == "refill" {
+                b.prior_seconds += b.used_seconds;
+                b.used_seconds = 0.;
+                b.deducted = 0;
+                b.bonus = 0.;
+                b.ask(0, "")?;
+                if !b.sleeping {
+                    b.deadline = 0.;
+                }
+                b.reset_at = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
+            } else {
+                b.deducted += b.total().saturating_sub(b.used_seconds as u64);
+            }
+            b.counting = false;
+        } else if matches!(kind, "approve" | "reject") {
             if n == 0 || old.request_id.as_deref() != Some(id) || old.requested != n {
                 let mut v = self.status();
                 v["stale"] = json!(true);
