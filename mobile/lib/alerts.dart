@@ -71,10 +71,10 @@ Future<void> background(RemoteMessage message) async {
 
 Future<void> display(RemoteMessage message) async {
   final m = message.data;
-  if (!['ask', 'done'].contains(m['kind'])) return;
+  if (!['ask', 'done','activity'].contains(m['kind'])) return;
   final ask = m['kind'] == 'ask';
   await local.show(
-    id: m['game'] == 'true' ? 2 : 1,
+    id: m['kind']=='activity'?3:m['game'] == 'true' ? 2 : 1,
     title: m['title'],
     body: m['body'],
     payload: jsonEncode(m),
@@ -107,7 +107,12 @@ Future<void> display(RemoteMessage message) async {
 Future<void> setupAlerts() async {
   if (!Platform.isIOS && !Platform.isAndroid) return;
   try {
-    await Firebase.initializeApp();
+    if(Platform.isAndroid){
+      final Data options=jsonDecode(await rootBundle.loadString('mobile-config.json'));
+      if(options.isEmpty){await Firebase.initializeApp();}else{
+      await Firebase.initializeApp(options:FirebaseOptions(apiKey:options['apiKey'],appId:options['appId'],messagingSenderId:options['messagingSenderId'],projectId:options['projectId']));
+      }
+    }else{await Firebase.initializeApp();}
     if (Platform.isAndroid) {
       FirebaseMessaging.onBackgroundMessage(background);
       await androidInit(main: true);

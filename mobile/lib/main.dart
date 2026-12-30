@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'link.dart';
+import 'controls.dart';
 import 'alerts.dart' as alerts;
 
 const mint = Color(0xff65edc7),
@@ -48,7 +49,24 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
   String error = '';
   bool busy = false, game = false, en = false, active = true, offline = false;
   String version = '';
-  bool snow = true;
+  bool snow = true, toolsOpen=false;
+  DateTime? seen;
+  int style=0;
+  Future<void> controls()async{
+    toolsOpen=true;
+    final Data? result=await Navigator.push<Data>(context,MaterialPageRoute(builder:(_)=>Controls(data!,en)));
+    toolsOpen=false;
+    if(mounted&&result!=null){await sync(op:result['op'],reply:result['reply']);}
+  }
+  Future<void> resetBudget(Data b)async{
+    final prefix=game?'game_':'';
+    final op=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:Text(category(game)),content:Text(t('Yenileme bugünkü ekleri ve kesintileri temizler. Geçmiş korunur.','Refill clears adjustments. History is preserved.')),actions:[
+      TextButton(onPressed:()=>Navigator.pop(c),child:Text(t('Vazgeç','Cancel'))),
+      TextButton(onPressed:()=>Navigator.pop(c,'exhaust'),child:Text(t('Kalanı 0 yap','Set to zero'))),
+      FilledButton(onPressed:()=>Navigator.pop(c,'refill'),child:Text(t('Hakkı yenile','Refill')))]));
+    if(mounted&&op!=null&&!busy){await sync(op:prefix+op+':'+b['day'],minutes:1);}
+  }
+
   Timer? timer;
   StreamSubscription<String>? notifications;
   bool subscribed = false;
@@ -133,7 +151,7 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
     unawaited(alerts.setupAlerts());
     WidgetsBinding.instance.addObserver(this);
     timer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (active && data != null && !busy) {
+      if (active && !toolsOpen && data != null && !busy) {
         sync();
       }
     });
@@ -142,7 +160,7 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     setState(() => active = state == AppLifecycleState.resumed);
-    if (active && data != null && !busy) {
+    if (active && !toolsOpen && data != null && !busy) {
       sync();
     }
   }
@@ -178,6 +196,7 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
       if (!mounted) return;
       password.clear();
       data = next;
+      seen=DateTime.now();
       offline = false;
       error = '';
       if (op != 'status') {
@@ -434,7 +453,7 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
           contentPadding: EdgeInsets.zero,
           value: subscribed,
           onChanged: busy || offline ? null : enableAlerts,
-          title: Text(t('Ek süre bildirimleri', 'Time requests')),
+          title: Text(t('Telefon bildirimleri', 'Phone alerts')),
           subtitle: Text(
             t(
               'Bildirimden yanıt için giriş bilgileri bu telefonda saklanır. Bağlantıyı kesmek bildirimleri kapatmaz.',
@@ -503,6 +522,16 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
           ],
         ),
       ]),
+      if(d['plus']!=null)card([
+        Text([offline?t('Çevrimdışı','Offline'):t('Bağlı','Online'),'v'+d['plus']['version'],d['plus']['game']??'—'].join(' · ')),
+        Text(t('Son bağlantı','Last seen')+' · '+seen.toString().split('.').first),
+        Wrap(spacing:8,children:[
+        FilledButton(onPressed:busy||offline?null:controls,child:Text(t('Araçlar','Tools'))),
+        if(d['plus']['canReset']==true)OutlinedButton(onPressed:busy||offline?null:()=>resetBudget(b),child:Text(t('Süreyi sıfırla','Reset time')))]),
+        Text(t('Oyun ödülü · dk','Gaming reward · min')),
+        Wrap(children:[for(final n in [10,15,30,60])TextButton(onPressed:busy||offline?null:()=>sync(op:'game_add',minutes:n),child:Text('+'+n.toString()))]),
+        TextButton(onPressed:()=>setState(()=>style=(style+1)%3),child:Text(t('Temayı değiştir','Change theme'))),
+      ]),
       if (b['requested'] > 0)
         card([
           title(
@@ -556,12 +585,12 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
     body: Stack(
       fit: StackFit.expand,
       children: [
-        const DecoratedBox(
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xff123038), Color(0xff090f1e), Color(0xff211c3b)],
+              colors: [const [Color(0xff123038), Color(0xff090f1e), Color(0xff211c3b)],const [Color(0xff38234b),Color(0xff110c22)],const [Color(0xff103455),Color(0xff060e20)]][style],
             ),
           ),
         ),
