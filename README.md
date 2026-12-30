@@ -12,6 +12,14 @@
 
 ![PC Guardian showing 2 hours 8 minutes of normal use left while a game is running](docs/screenshots/client.png)
 
+## Mobile 0.4.0
+
+**[Android APK](https://github.com/hamzahayriburan-bit/PC-Guardian/releases/download/mobile-v0.4.0/PCGuardian-Mobile-0.4.0.apk)** · **[SideStore source](https://raw.githubusercontent.com/hamzahayriburan-bit/PC-Guardian/updates/mobile/source.json)** · [Unsigned IPA and checksums](https://github.com/hamzahayriburan-bit/PC-Guardian/releases/tag/mobile-v0.4.0)
+
+Install 0.4.0 manually once. Tap the update icon to see release notes, check immediately or manage automatic checks. The app checks GitHub at launch and every six hours while active. On Android, follow download progress and confirm the verified package in the system installer. On iPhone, copy the source link into SideStore, then sign and install there.
+
+For setup and permissions see the [mobile guide](mobile/README.md). Windows and mobile updates use separate version feeds.
+
 ## What's new in Windows 3.2.0
 
 Open **Tools / Araçlar** in the connected administrator panel. Break reminders, phone game alerts and clock monitoring are off by default.
