@@ -34,6 +34,23 @@ import UserNotifications
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin:"GuardianDecisions") else { return }
     bridge = FlutterMethodChannel(name:"pcguardian/actions",binaryMessenger:registrar.messenger())
     bridge?.setMethodCallHandler { [weak self] call, result in
+      if call.method == "notifyUpdate", let args = call.arguments as? [String:String],
+         let version = args["version"], let body = args["body"] {
+        let content = UNMutableNotificationContent()
+        content.title = "PC Guardian v" + version
+        content.body = body
+        let request = UNNotificationRequest(identifier: "guardian.version", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request) { error in
+          DispatchQueue.main.async { result(error == nil) }
+        }
+        return
+      }
+      if call.method == "source" {
+        let link = "sidestore://source?url=https://raw.githubusercontent.com/hamzahayriburan-bit/PC-Guardian/updates/mobile/source.json"
+        guard let url = URL(string: link) else { result(false); return }
+        UIApplication.shared.open(url, options: [:]) { success in result(success) }
+        return
+      }
       if call.method == "registerAPNs" {
         self?.registrationFailure = nil
         UIApplication.shared.registerForRemoteNotifications()

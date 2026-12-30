@@ -2,6 +2,16 @@
 
 A Flutter companion for the Windows PC Guardian client. Both phones connect directly over local Wi-Fi. The Windows administrator panel can stay closed.
 
+## Mobile updates from 0.4.0
+
+Open the update icon in the header to check for releases, view release notes or turn off automatic checks. With checks enabled, the app contacts GitHub at launch and every six hours while active. It also checks when you return after that interval. The version badge and in-app banner work independently of push alerts. System notifications require permission.
+
+- **Android:** Download the APK from the [mobile release](https://github.com/hamzahayriburan-bit/PC-Guardian/releases/tag/mobile-v0.4.0). For later updates tap **Update**. The app checks the download size, SHA-256, Android package ID, signing certificate and version. Android asks you to allow installation from this source and confirm installation. Keep your installed copy if verification fails.
+- **iPhone:** Add [the PC Guardian source](https://raw.githubusercontent.com/hamzahayriburan-bit/PC-Guardian/updates/mobile/source.json) in SideStore. Sign and install from there. Refreshing an existing signature and installing a new app version are separate actions. Push requires the matching App ID and APNs entitlement.
+- **Upgrading from 0.3.0:** Install this first build manually. Windows updates use a separate feed.
+
+The release binaries include Firebase client settings. The repository and CI artifacts use empty placeholders. Sender credentials, APNs keys and private signing keys stay outside the app.
+
 ## Pair a device
 
 1. In the Windows client, open Remote Management. Set an application password and display the local IP address and device code.

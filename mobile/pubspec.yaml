@@ -1,7 +1,7 @@
 name: guardian_mobile
 description: "Local time management for PC Guardian on Windows."
 publish_to: 'none'
-version: 0.3.0+5
+version: 0.4.0+6
 
 environment:
   sdk: ^3.14.4

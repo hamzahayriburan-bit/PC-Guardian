@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'link.dart';
 import 'controls.dart';
+import 'updates.dart';
 import 'alerts.dart' as alerts;
 
 const mint = Color(0xff65edc7),
@@ -643,6 +644,7 @@ class _PanelState extends State<Panel> with WidgetsBindingObserver {
                             ],
                           ),
                         ),
+                        if(version.isNotEmpty) UpdateButton(version.substring(1),en),
                         IconButton(
                           tooltip: t('Kar efekti', 'Snow'),
                           onPressed: () => setState(() => snow = !snow),
