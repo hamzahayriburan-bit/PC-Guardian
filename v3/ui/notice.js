@@ -7,7 +7,7 @@ window.display=(d,en)=>{
  input.hidden=no.hidden=!req;yes.hidden=!(req||grace||d.type==='lost');
  input.value='';input.placeholder=t('Yanıtın (isteğe bağlı)','Reply (optional)');
  $('strong').textContent='PC Guardian   /   '+(d.gaming?t('Oyun','Gaming'):t('Normal kullanım','Everyday use'));
- $('h2').textContent=({activity:t('Etkinlik','Activity'),request:t('Ek süre talebi','Extra time request')+' · '+d.minutes+t(' dk',' min'),decision:d.accepted?'+'+d.minutes+t(' dakika verildi',' minutes granted'):t('Talep reddedildi','Request declined'),warning:t('Kalan süre','Time left')+' · '+d.clock,grace:t('İlerlemeni kaydet','Save your progress'),lost:t('Bağlantı uyarısı','Connection alert')})[d.type];
+ $('h2').textContent=({break:t('Mola zamanı','Break time'),activity:t('Etkinlik','Activity'),request:t('Ek süre talebi','Extra time request')+' · '+d.minutes+t(' dk',' min'),decision:d.accepted?'+'+d.minutes+t(' dakika verildi',' minutes granted'):t('Talep reddedildi','Request declined'),warning:t('Kalan süre','Time left')+' · '+d.clock,grace:t('İlerlemeni kaydet','Save your progress'),lost:t('Bağlantı uyarısı','Connection alert')})[d.type];
  $('p').textContent=d.reason||d.reply||d.text||(req?t('Neden belirtilmedi','No reason supplied'):'');
  later.textContent=req?t('Sonra','Later'):t('Tamam','OK');later.onclick=()=>send('dismiss');
  yes.textContent=req?t('Kabul et','Approve'):grace?t('Ek süre iste','Request time'):t('Paneli aç','Open panel');

@@ -4,15 +4,15 @@ window.tools=({admin,t,$,get,fmtClock})=>{
  $('btn-snow').before(button)
  const modal=document.createElement('dialog')
  modal.className='sheet';modal.id='center';document.body.append(modal)
- const titles=()=>[t('İstatistik','Stats'),t('Program','Schedule'),t('Oyunlar','Games'),t('Bildirimler','Alerts'),t('Ödül','Reward'),t('Tanılama','Diagnostics'),t('Görünüm','Style'),t('Yenilikler','Changes')]
+ const titles=()=>[t('İstatistik','Stats'),t('Program','Schedule'),t('Oyunlar','Games'),t('Bildirimler','Alerts'),t('Ödül','Reward'),t('Tanılama','Diagnostics'),t('Görünüm','Style'),t('Yenilikler','Changes'),t('Yedek','Backup')]
  const source=k=>({manual:t('Elle eklenen EXE','Custom EXE'),known:t('Bilinen oyun işlemi','Known game process'),library:t('Oyun kütüphanesi','Game library'),minecraft:t('Minecraft Java işlemi','Minecraft Java process'),idle:t('Eşleşme yok','No match')})[k]||'—'
  const prefs=()=>{document.body.dataset.theme=localStorage.palette||'mint';document.body.classList.toggle('still',localStorage.motion==='off');window.dispatchEvent(new Event('performancechange'))}
  prefs()
  const open=(i,period=1)=>{
  const d=get(), b=d.budgets?.everyday, info=admin?b?.plus:d.diagnosis, rules=structuredClone(info?.rules||{}), linked=admin&&!!rules.games
- const tabs=linked?[0,1,2,3,4,5,6,7]:[5,6,7]
+ const tabs=linked?[0,1,2,3,4,5,6,7]:[5,6,7];if(linked&&info.features32)tabs.push(8)
  if(i==null)i=linked?0:5
- modal.innerHTML=`<header><strong>PC Guardian <small> / 3.1.0</small></strong><button id="done">×</button></header><nav></nav><section></section>`
+ modal.innerHTML=`<header><strong>PC Guardian <small> / 3.2.0</small></strong><button id="done">×</button></header><nav></nav><section></section>`
  $('done').onclick=()=>modal.close()
  const main=modal.querySelector('section')
  function add(tag,msg='',parent=main){let el=document.createElement(tag);el.textContent=msg;parent.append(el);return el}
@@ -23,7 +23,8 @@ window.tools=({admin,t,$,get,fmtClock})=>{
  function save(read){
  const msg=add('p')
  const el=btn(t('Kaydet','Save'),()=>{
- if(!get().online||get().busy){msg.textContent=t('Çevrimdışı','Offline');return}
+ if(!get().online||get().busy){msg.textContent=t('Bağlantıyı kontrol edip tekrar dene','Check the connection and retry');return}
+ if(JSON.stringify(get().budgets.everyday.plus?.rules)!==JSON.stringify(info.rules)){msg.textContent=t('Kurallar değişti. Sekmeyi tekrar aç.','Rules changed. Reopen this tab.');return}
  if(![...main.querySelectorAll('input')].every(x=>x.reportValidity()))return
  if(read()===false)return
  send('rules',{reply:JSON.stringify(rules)});modal.close()
@@ -50,6 +51,7 @@ window.tools=({admin,t,$,get,fmtClock})=>{
  if(!games.length)add('p',t('Bu dönemde oyun kaydı yok. Ayrıntılar 3.1.0 ile başlar.','No games recorded for this period. Details start with 3.1.0.'))
  }
  if(i===1){
+ const pause=info.features32&&check(t('60 dk aktif kullanımda 5 dk mola hatırlat','Suggest a 5 minute break every active hour'),rules.breaks)
  const week=check(t('Haftalık limitleri kullan','Use weekly limits'),!!rules.week)
  add('p',t('Gün / Normal dk / Oyun dk · Etkinken standart limitlerin yerini alır.','Day / Everyday min / Gaming min · Replaces default limits while active.'))
  const inputs=t('Pazartesi Salı Çarşamba Perşembe Cuma Cumartesi Pazar','Monday Tuesday Wednesday Thursday Friday Saturday Sunday').split(' ').map((day,j)=>{
@@ -62,7 +64,7 @@ window.tools=({admin,t,$,get,fmtClock})=>{
  const syncNight=()=>times.forEach(x=>{x.disabled=!night.checked;x.setCustomValidity('')});night.onchange=syncNight;times[0].oninput=syncNight;syncNight()
  add('p',t('Takip edilen PC’nin saati geçerli. 5 dk sonra desteklenen oyunlara kapatma isteği gider. Diğerlerinde uyarı gösterilir.','Uses the tracked PC clock. Supported games receive a close request after 5 min. Others get a warning.'))
  save(()=>{if(night.checked&&times[0].value===times[1].value){times[1].setCustomValidity(t('Farklı bir saat seç','Choose another time'));times[1].reportValidity();times[1].oninput=()=>times[1].setCustomValidity('');return false}
- rules.week=week.checked?inputs.map(pair=>pair.map(x=>Number(x.value))):null;rules.night=night.checked?times.map(x=>x.valueAsNumber/60000):null})
+ if(pause)rules.breaks=pause.checked;rules.week=week.checked?inputs.map(pair=>pair.map(x=>Number(x.value))):null;rules.night=night.checked?times.map(x=>x.valueAsNumber/60000):null})
  }
  if(i===2){
  add('p',t('Görev Yöneticisi → Ayrıntılar bölümündeki EXE adını yaz. Her satıra bir oyun, en fazla 32. Yalnızca takip için.','Enter executable names from Task Manager → Details. One per line, up to 32. Tracking only.'))
@@ -74,7 +76,9 @@ window.tools=({admin,t,$,get,fmtClock})=>{
  if(i===3){
  add('p',t('Bu cihaza bağlı Windows yönetici panellerinde gösterilir.','Shown in Windows admin panels connected to this PC.'))
  const flags=[t('Oyun açıldığında','Game started'),t('Oyun kapandığında','Game ended'),t('15 ve 5 dakika kala','15 and 5 minutes left')].map((name,j)=>check(name,rules.alerts[j]))
- save(()=>{rules.alerts=flags.map(x=>x.checked)})
+ const phone=info.features32&&check(t('Oyun açılışında kayıtlı telefonlara Firebase ile oyun adını gönder','Send game names to subscribed phones via Firebase at launch'),rules.phone)
+ const clock=info.features32&&check(t('Saat değişirse paneli ve telefonları uyar','Alert panel and phones on clock changes'),rules.clock)
+ save(()=>{rules.alerts=flags.map(x=>x.checked);if(phone){rules.phone=phone.checked;rules.clock=clock.checked}})
  }
  if(i===4){
  if(info.night)add('p',t('Uyku saati aktif. Ödül uyku saatini kaldırmaz.','Bedtime is active. A reward does not override it.'))
@@ -85,18 +89,37 @@ window.tools=({admin,t,$,get,fmtClock})=>{
  if(info){
  if(admin&&!d.online)add('p',t('Çevrimdışı · Son alınan bilgiler','Offline · Last known details'))
  const data=[[t('Sürüm','Version'),info.version||d.version],[t('Kayıt günü','Budget date'),d.day||info.day],[t('Son yenileme','Last reset'),info.reset||'—'],[t('Oyun','Game'),info.game||d.game||'—'],[t('Algılama','Detection'),source(info.source)],[t('Uyku saati','Bedtime'),info.night?t('Aktif','Active'):'—']]
+ if(admin)data.push([t('Adres','Address'),d.address||'—'],[t('Bağlantı','Connection'),d.online?t('Bağlı','Connected'):t('Çevrimdışı','Offline')],[t('Son bağlantı','Last seen'),d.lastSeen||'—'])
+ if(info.clockEvent)data.push([t('Saat değişikliği','Clock change'),info.clockEvent])
  for(const [label,value] of data)add('label',label).append(add('strong',value))
  btn(t('Yenile','Refresh'),()=>open(5))
  }else add('p',t('3.1.0 veya üstü bir istemciye bağlan.','Connect to a client running 3.1.0 or later.'))
  }
  if(i===6){
  const select=(label,key,options)=>{const x=add('select','',add('label',label));for(const [k,v]of options)x.add(new Option(v,k));x.value=localStorage[key]||options[0][0];x.onchange=()=>{localStorage[key]=x.value;prefs()}}
- select(t('Tema','Theme'),'palette',[['mint',t('Nane','Mint')],['violet',t('Mor','Violet')],['ocean',t('Okyanus','Ocean')]])
+ select(t('Tema','Theme'),'palette',[['mint',t('Nane','Mint')],['violet',t('Mor','Violet')],['ocean',t('Okyanus','Ocean')],['amber',t('Kehribar','Amber')],['contrast',t('Yüksek kontrast','High contrast')]])
  select(t('Kar yoğunluğu','Snow density'),'flakeCount',[[40,t('Yoğun','Dense')],[24,t('Orta','Medium')],[10,t('Az','Light')]])
  select(t('Performans','Performance'),'motion',[['full','60 FPS'],['eco','30 FPS'],['off',t('Hareketi azalt','Reduce motion')]])
  }
  if(i===7){
- for(const [v,n] of [['3.1.0',t('Haftalık program, uyku saati, oyun listesi, grafikler, bildirimler, ödüller, tanılama ve görünüm seçenekleri.','Weekly schedules, bedtime, game list, charts, alerts, rewards, diagnostics and appearance.')],['3.0.4',t('Minecraft takibi, günlük limit onarımı ve otomatik yeniden başlatma.','Minecraft tracking, daily limit recovery and automatic restart.')],['3.0.3',t('CurseForge desteği.','CurseForge support.')]]){add('h3','v'+v);add('p',n)}
+ for(const [v,n] of [['3.2.0',t('Mola hatırlatıcıları, telefon uyarıları, saat kontrolü ve ayar yedekleme.','Break reminders, phone alerts, clock monitoring and settings backup.')],['3.1.0',t('Haftalık program, uyku saati, oyun listesi, grafikler, bildirimler, ödüller, tanılama ve görünüm seçenekleri.','Weekly schedules, bedtime, game list, charts, alerts, rewards, diagnostics and appearance.')],['3.0.4',t('Minecraft takibi, günlük limit onarımı ve otomatik yeniden başlatma.','Minecraft tracking, daily limit recovery and automatic restart.')],['3.0.3',t('CurseForge desteği.','CurseForge support.')]]){add('h3','v'+v);add('p',n)}
+ }
+ if(i===8){
+ add('p',t('Limitler, program, oyun listesi ve uyarı tercihleri. Şifre, cihaz kodu ve geçmiş dahil edilmez. Aşağıdaki metni bir dosyaya kaydet.','Limits, schedule, games and alert preferences. No password, pairing code or history. Save the text to a file.'))
+ const payload=JSON.stringify({format:'pcguardian-1',limits:[b.defaultBase,d.budgets.gaming.defaultBase],rules})
+ const area=add('textarea');area.value=payload
+ btn(t('Yedeği seç','Select backup'),()=>{area.focus();area.select()})
+ btn(t('JSON indir','Download JSON'),()=>{const a=document.createElement('a');a.download='PCGuardian-'+d.day+'.json';a.href=URL.createObjectURL(new Blob([payload],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)})
+ const file=add('input');file.type='file';file.accept='.json';file.onchange=async()=>{if(file.files[0]?.size<=8000)area.value=await file.files[0].text()}
+ const msg=add('p')
+ btn(t('Geri yükle','Restore'),()=>{
+ try{
+ const obj=JSON.parse(area.value)
+ if(obj.format!=='pcguardian-1'||!obj.rules||obj.limits?.length!==2||area.value.length>8000)throw Error()
+ msg.textContent=t('Mevcut program ve uyarı ayarları değişecek. Yeni limitler (dk) ','Schedule and alert settings will change. New limits (min) ')+obj.limits.join(' / ')
+ btn(t('Değişiklikleri onayla','Confirm replacement'),()=>{if(get().online&&!get().busy){send('restore',{reply:JSON.stringify(obj)});modal.close()}},msg)
+ }catch{msg.textContent=t('Geçersiz yedek','Invalid backup')}
+ })
  }
  if(!modal.open)modal.showModal()
  modal.scrollTop=0

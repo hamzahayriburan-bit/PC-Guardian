@@ -210,6 +210,19 @@ impl Admin {
                 env.notice(json!({"type":"activity","text":message,"gaming":!new.is_empty()||!old.is_empty()}));
             }
         }
+        let clock = &v["plus"]["clockEvent"];
+        if clock.is_string()
+            && clock != &self.snapshot["plus"]["clockEvent"]
+            && v["plus"]["rules"]["clock"] == true
+        {
+            let message = format!(
+                "{} · {}",
+                env.t("Bilgisayar saati değişti|Computer clock changed"),
+                clock.as_str().unwrap()
+            );
+            self.log(env, message.clone());
+            env.notice(json!({"type":"activity","text":message}));
+        }
         self.snapshot = v;
         self.online = true;
         self.connected = true;
@@ -332,7 +345,7 @@ impl Admin {
                 n = b["requested"].as_u64().unwrap_or(0);
                 suffix = format!(":{ident}");
             }
-            "rules" => {
+            "rules" | "restore" => {
                 ensure!(self.snapshot["plus"].is_object());
                 gaming = false;
                 n = 1;
@@ -410,7 +423,7 @@ impl Admin {
                 clock(g["grace"].as_u64().unwrap())
             )
         }
-        json!({"login":false,"note":self.note,"day":b["day"],"days":days,"events":self.events,"online":self.online,"connection":line,"busy":self.pending.is_some(),"budgets":{"everyday":b,"gaming":g}})
+        json!({"login":false,"lastSeen":self.last_stamp,"address":self.login.as_ref().map(|l|&l.ip),"note":self.note,"day":b["day"],"days":days,"events":self.events,"online":self.online,"connection":line,"busy":self.pending.is_some(),"budgets":{"everyday":b,"gaming":g}})
     }
 }
 fn stamp() -> String {

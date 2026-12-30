@@ -80,3 +80,10 @@ body[data-theme=violet] #shell,body[data-theme=violet] #center{filter:hue-rotate
 body[data-theme=ocean] #shell,body[data-theme=ocean] #center{filter:hue-rotate(38deg)}
 body.still *,body.still *::before,body.still *::after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){#center[open],#center section{animation:none}}
+
+body[data-theme=amber] :is(#shell,#center){filter:hue-rotate(-115deg)}
+body[data-theme=contrast] :is(#shell,#center){filter:contrast(1.22)}
+#center nav button{transition:background .18s,transform .18s}
+#center article aside{transform-origin:left;animation:fillChart .38s ease-out}
+@keyframes fillChart{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#center article aside{animation:none}}

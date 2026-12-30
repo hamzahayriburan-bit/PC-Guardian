@@ -27,7 +27,7 @@ window.manageEffects=(state,paint,ripples,particles,reduced)=>{
  function snowfall(){
   const now=performance.now();
   const height=innerHeight+12;
-  for(const [dot,start,period] of sprites.slice(0,visible)){
+  for(let i=0;i<visible;i++){const [dot,start,period]=sprites[i];
    const f=(start+now/period)%1;
    dot.style.transform='translate3d('+Math.round(16*Math.sin(6.283*f))+'px,'+(f*height).toFixed(2)+'px,0)';
   }
@@ -46,7 +46,7 @@ window.manageEffects=(state,paint,ripples,particles,reduced)=>{
  function sync(){
   const quiet=document.hidden||document.documentElement.classList.contains('quiet');
   step=1000/(localStorage.motion==='eco'?30:60);
-  visible=Number(localStorage.flakeCount)||40;
+  visible=Math.min(40,Number(localStorage.flakeCount)||40);
   sprites.forEach(([dot],i)=>dot.hidden=i>=visible);
   snow.hidden=localStorage.motion==='off'||quiet||!state.snowOn||reduced;
   cancelAnimationFrame(snowTimer);

@@ -367,7 +367,7 @@ fn schedule_over_tls_and_custom_detector() -> Result<()> {
         .unwrap()
         .to_string_lossy()
         .to_lowercase();
-    let mut rules = json!({"week":[[80,60],[80,60],[80,60],[80,60],[80,60],[110,90],[110,90]],"night":null,"alerts":[true,true,false],"games":[exe]});
+    let mut rules = json!({"phone":false,"breaks":false,"clock":false,"week":[[80,60],[80,60],[80,60],[80,60],[80,60],[110,90],[110,90]],"night":null,"alerts":[true,true,false],"games":[exe]});
     assert_eq!(
         login.request("rules", 1, &rules.to_string(), port)?["plus"]["rules"],
         rules
@@ -411,6 +411,53 @@ fn reset_only_selected_budget_and_keep_history() -> Result<()> {
     assert_eq!(x.command(&call("refill"))?.0["remaining"], 10800);
     x.b[1].reset("2099-01-01");
     assert_eq!(x.b[1].history[&budget::today()], 600);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn breaks_and_clock_jumps() {
+    let mut r = client::Reminders::default();
+    for i in 0..3599 {
+        assert_eq!(r.sample(true, true, 1., i as f64, i as f64), (false, false));
+    }
+    assert_eq!(r.sample(true, true, 1., 3599., 3599.), (true, false));
+    assert_eq!(r.sample(true, false, 3600., 7199., 7199.), (false, false));
+    assert_eq!(r.sample(true, false, 1., 6910., 7200.), (false, true));
+    assert_eq!(r.sample(true, false, 1., 6911., 7201.), (false, false));
+}
+#[test]
+fn restore_preserves_usage_and_checks_limits() -> Result<()> {
+    let dir = folder();
+    let mut b = budget::Book::load(dir.clone())?;
+    b.b[0].used_seconds = 600.;
+    let command = |minutes| json!({"action":"restore","reply":json!({"format":"pcguardian-1","rules":budget::Rules::default(),"limits":[minutes,42]}).to_string()});
+    assert!(b.command(&command(0)).is_err());
+    assert_eq!(b.b[0].base, 180);
+    b.command(&command(95))?;
+    let loaded = budget::Book::load(dir.clone())?;
+    assert_eq!(loaded.b[0].left(), 85 * 60);
+    assert_eq!(loaded.b[1].base, 42);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn restore_after_interruption_and_old_rules() -> Result<()> {
+    let dir = folder();
+    let old = json!({"week":null,"night":null,"games":[],"alerts":[false,false,false]});
+    write(&dir.join("rules.json"), &serde_json::to_vec(&old)?)?;
+    let b = budget::Book::load(dir.clone())?;
+    assert!(!b.rules.phone && !b.rules.breaks && !b.rules.clock);
+    let backup = json!({"format":"pcguardian-1","limits":[90,45],"rules":old});
+    write(
+        &dir.join("restore-pending.json"),
+        &serde_json::to_vec(&backup)?,
+    )?;
+    let b = budget::Book::load(dir.clone())?;
+    assert_eq!(b.b[0].base, 90);
+    assert_eq!(b.b[1].base, 45);
+    assert!(!dir.join("restore-pending.json").exists());
     fs::remove_dir_all(dir)?;
     Ok(())
 }

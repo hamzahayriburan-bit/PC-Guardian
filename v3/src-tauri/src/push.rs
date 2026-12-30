@@ -82,6 +82,21 @@ pub fn notify(env: &Env, id: String, game: bool, n: u32, decision: Option<bool>)
     if env.testing || id.is_empty() || n == 0 {
         return;
     }
+    broadcast(env, move |token| message(token, &id, game, n, decision))
+}
+fn activity_message(token: &str, title: &str, body: &str) -> Value {
+    json!({"message":{"token":token,"data":{"kind":"activity","title":title,"body":body},
+ "android":{"priority":"high","ttl":"120s","collapse_key":"activity"},
+ "apns":{"headers":{"apns-push-type":"alert","apns-priority":"10","apns-expiration":((budget::now() as u64)+120).to_string(),"apns-collapse-id":"activity"},"payload":{"aps":{"alert":{"title":title,"body":body},"sound":"default"}}}}})
+}
+pub fn activity(env: &Env, title: &str, body: String) {
+    if env.testing {
+        return;
+    }
+    let title = title.to_string();
+    broadcast(env, move |token| activity_message(token, &title, &body))
+}
+fn broadcast(env: &Env, build: impl Fn(&str) -> Value + Send + 'static) {
     let dir = env.dir.clone();
     if !tokens(&dir).exists() {
         return;
@@ -105,7 +120,7 @@ pub fn notify(env: &Env, id: String, game: bool, n: u32, decision: Option<bool>)
             let url = format!("https://fcm.googleapis.com/v1/projects/{project}/messages:send");
             let mut failed = false;
             for token in list {
-                let req = message(&token, &id, game, n, decision).to_string();
+                let req = build(&token).to_string();
                 if ureq::post(&url)
                     .config()
                     .timeout_global(Some(Duration::from_secs(10)))
@@ -128,6 +143,9 @@ pub fn notify(env: &Env, id: String, game: bool, n: u32, decision: Option<bool>)
 }
 #[test]
 fn payload() {
+    let activity = activity_message("test", "Game", "Minecraft");
+    assert_eq!(activity["message"]["data"]["kind"], "activity");
+    assert!(activity["message"]["apns"]["payload"]["aps"]["category"].is_null());
     let v = message("test", "abc", true, 15, None);
     assert_eq!(
         v["message"]["apns"]["payload"]["aps"]["category"],

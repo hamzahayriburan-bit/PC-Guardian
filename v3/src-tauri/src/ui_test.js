@@ -12,19 +12,25 @@
   if(el('admin-clock')){
    require(el('login-version').textContent==='v'+version,'login version');
    require(!el('login').hidden,'login');
-   const sample={remaining:7200,base:120,bonus:0,deducted:0,used:0,requested:0};
+   const sample={remaining:7200,base:120,defaultBase:120,bonus:0,deducted:0,used:0,requested:0};
    window.receive({login:false,lang:'en',startup:true,online:true,connection:'Online',note:'',day:'2026-12-26',days:[['2026-12-26',60,30]],events:[],budgets:{everyday:{...sample,remaining:3600},gaming:sample}});
    document.querySelector('[data-admin-cat=gaming]').click();
    require(el('admin-clock').textContent==='02:00:00','gaming clock');
    el('btn-history').click();require(el('history').open,'history');el('history').close();
-   sample.plus={canReset:true,rules:{games:[],week:null,night:null,alerts:[false,false,false]},played:[['Minecraft',[5,5,5]]],source:'minecraft'};
+   sample.plus={features32:true,canReset:true,rules:{games:[],week:null,night:null,alerts:[false,false,false]},played:[['Minecraft',[5,5,5]]],source:'minecraft'};
    window.receive({login:false,lang:'tr',startup:true,online:true,connection:'Online',note:'',day:'2026-12-26',days:[['2026-12-26',60,30]],events:[],budgets:{everyday:sample,gaming:sample}});
    el('btn-reset-time').click();require(el('reset-time').open&&el('refill').textContent.includes('120'),'reset');
    el('cancel-reset').click();require(!el('reset-time').open,'cancel reset');
    el('tools').click();require(el('center').textContent.includes('Minecraft'),'report');
-   for(let i=1;i<8;i++){
+   for(let i=1;i<9;i++){
     el('center').querySelectorAll('nav:first-of-type button')[i].click();
     if(i===1)require(el('center').querySelectorAll('input[type=number]').length===14,'schedule');
+    if(i===8){
+     const backup=JSON.parse(el('center').querySelector('textarea').value);
+     require(backup.format==='pcguardian-1'&&backup.limits.join(',')==='120,120'&&!backup.password&&!backup.history,'backup');
+    }
+    if(i===3)require(el('center').querySelectorAll('input[type=checkbox]').length===5,'phone and clock');
+    if(i===5)require(el('center').textContent.includes('Son bağlantı'),'last seen');
     if(i===2)require(el('center').querySelector('textarea'),'games');
    }
    el('done').click();

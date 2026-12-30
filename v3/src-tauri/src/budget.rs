@@ -7,6 +7,12 @@ pub struct Rules {
     pub night: Option<[u32; 2]>,
     pub games: Vec<String>,
     pub alerts: [bool; 3],
+    #[serde(default)]
+    pub breaks: bool,
+    #[serde(default)]
+    pub phone: bool,
+    #[serde(default)]
+    pub clock: bool,
 }
 impl Rules {
     fn validate(&self) -> Result<()> {
@@ -154,7 +160,23 @@ impl Budget {
         Ok(())
     }
 }
+#[derive(Deserialize)]
+struct Backup {
+    format: String,
+    limits: [u32; 2],
+    rules: Rules,
+}
+impl Backup {
+    fn parse(raw: &str) -> Result<Self> {
+        ensure!(raw.len() <= 8000);
+        let b: Self = serde_json::from_str(raw)?;
+        ensure!(b.format == "pcguardian-1" && b.limits.iter().all(|n| (1..=1440).contains(n)));
+        b.rules.validate()?;
+        Ok(b)
+    }
+}
 pub struct Book {
+    pub clock_event: Option<String>,
     pub rules: Rules,
     pub game: Option<String>,
     pub source: String,
@@ -171,6 +193,7 @@ impl Book {
         };
         rules.validate()?;
         let mut x = Self {
+            clock_event: None,
             rules,
             game: None,
             source: String::new(),
@@ -198,8 +221,23 @@ impl Book {
                 x.b[i].request_id = Some(uuid::Uuid::new_v4().simple().to_string());
             }
         }
+        let pending = x.dir.join("restore-pending.json");
+        if pending.exists() {
+            let backup = Backup::parse(&fs::read_to_string(&pending)?)?;
+            x.restore(backup)?;
+        }
         x.roll()?;
         Ok(x)
+    }
+    fn restore(&mut self, b: Backup) -> Result<()> {
+        for i in 0..2 {
+            self.b[i].base = b.limits[i];
+            self.save(i)?;
+        }
+        write(&self.dir.join("rules.json"), &serde_json::to_vec(&b.rules)?)?;
+        self.rules = b.rules;
+        fs::remove_file(self.dir.join("restore-pending.json"))?;
+        Ok(())
     }
     fn path(&self, i: usize) -> PathBuf {
         self.dir.join(["usage.json", "games.json"][i])
@@ -275,7 +313,7 @@ impl Book {
     }
     fn status(&self) -> Value {
         let mut v = self.b[0].status();
-        v["plus"] = json!({"canReset":true,"rules":self.rules,"game":self.game,"source":self.source,"reset":self.b[0].reset_at,"night":self.b[1].sleeping,"played":self.reports(),"version":update::VERSION});
+        v["plus"] = json!({"features32":true,"clockEvent":self.clock_event,"canReset":true,"rules":self.rules,"game":self.game,"source":self.source,"reset":self.b[0].reset_at,"night":self.b[1].sleeping,"played":self.reports(),"version":update::VERSION});
         v["game"] = self.b[1].status();
         let days: BTreeSet<_> = self
             .b
@@ -303,6 +341,14 @@ impl Book {
     pub fn command(&mut self, d: &Value) -> Result<(Value, Option<Value>)> {
         self.roll()?;
         let action = txt(d, "action");
+        if action == "restore" {
+            let raw = txt(d, "reply");
+            let backup = Backup::parse(raw)?;
+            write(&self.dir.join("restore-pending.json"), raw.as_bytes())?;
+            self.restore(backup)?;
+            self.roll()?;
+            return Ok((self.status(), None));
+        }
         if action == "rules" {
             let next: Rules = serde_json::from_str(txt(d, "reply"))?;
             next.validate()?;

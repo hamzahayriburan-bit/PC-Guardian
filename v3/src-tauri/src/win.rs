@@ -252,7 +252,7 @@ fn minecraft(exe: &str, hwnd: HWND) -> bool {
 
 pub struct Detector {
     pub source: &'static str,
-    minecraft_process: Option<Guard>,
+    cached: Option<(Guard, String, &'static str)>,
     names: HashMap<String, String>,
     sent: HashMap<u32, usize>,
 }
@@ -274,7 +274,7 @@ impl Detector {
                 .map(|(k, v)| (k.to_lowercase(), v.as_str().unwrap().into()))
                 .collect(),
             sent: HashMap::new(),
-            minecraft_process: None,
+            cached: None,
             source: "idle",
         }
     }
@@ -282,12 +282,14 @@ impl Detector {
         self.source = "idle";
         unsafe {
             // A process handle remains tied to this JVM even if Windows reuses its PID.
-            if let Some(process) = &self.minecraft_process {
-                if WaitForSingleObject(process.0, 0) == WAIT_TIMEOUT {
-                    self.source = "minecraft";
-                    return Some("Minecraft Java".into());
+            if let Some((process, title, source)) = &self.cached {
+                if (*source != "manual" || manual.contains(title))
+                    && WaitForSingleObject(process.0, 0) == WAIT_TIMEOUT
+                {
+                    self.source = *source;
+                    return Some(title.clone());
                 }
-                self.minecraft_process = None;
+                self.cached = None;
             }
             let h = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
             if h != INVALID_HANDLE_VALUE {
@@ -297,13 +299,28 @@ impl Detector {
                 let mut ok = Process32FirstW(h, &mut p);
                 while ok != 0 {
                     let file = decode(&p.szExeFile).to_lowercase();
-                    if let Some(title) = self.names.get(&file) {
-                        self.source = "known";
+                    if let Some(title) = self
+                        .names
+                        .get(&file)
+                        .or_else(|| manual.iter().find(|x| **x == file))
+                    {
+                        self.source = if self.names.contains_key(&file) {
+                            "known"
+                        } else {
+                            "manual"
+                        };
+                        let handle = OpenProcess(0x00100000, 0, p.th32ProcessID);
+                        if !handle.is_null() {
+                            let guard = Guard(handle);
+                            if path(p.th32ProcessID).is_some_and(|path| {
+                                path.rsplit('\\')
+                                    .next()
+                                    .is_some_and(|base| base.to_lowercase() == file)
+                            }) {
+                                self.cached = Some((guard, title.clone(), self.source));
+                            }
+                        }
                         return Some(title.clone());
-                    }
-                    if manual.contains(&file) {
-                        self.source = "manual";
-                        return Some(file);
                     }
                     ok = Process32NextW(h, &mut p);
                 }
@@ -325,7 +342,7 @@ impl Detector {
                         let mut owner = 0;
                         GetWindowThreadProcessId(handle as HWND, &mut owner);
                         if owner == pid && WaitForSingleObject(h, 0) == WAIT_TIMEOUT {
-                            self.minecraft_process = Some(process);
+                            self.cached = Some((process, "Minecraft Java".into(), "minecraft"));
                         }
                     }
                     self.source = "minecraft";

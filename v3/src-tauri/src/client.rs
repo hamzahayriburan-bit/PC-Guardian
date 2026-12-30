@@ -1,5 +1,48 @@
 use crate::*;
+#[derive(Default)]
+pub(crate) struct Reminders {
+    active: f64,
+    idle: f64,
+    baseline: Option<f64>,
+}
+impl Reminders {
+    pub fn sample(
+        &mut self,
+        enabled: bool,
+        active: bool,
+        dt: f64,
+        wall: f64,
+        uptime: f64,
+    ) -> (bool, bool) {
+        let offset = wall - uptime;
+        let changed = self.baseline.is_some_and(|b| (offset - b).abs() >= 120.);
+        if changed || self.baseline.is_none() {
+            self.baseline = Some(offset);
+        }
+        if !enabled || dt >= 300. {
+            self.active = 0.;
+            self.idle = 0.;
+        } else if active {
+            self.idle = 0.;
+            if dt <= 5. {
+                self.active += dt;
+            }
+        } else {
+            self.idle += dt;
+            if self.idle >= 300. {
+                self.active = 0.;
+            }
+        }
+        let due = self.active >= 3600.;
+        if due {
+            self.active = 0.;
+        }
+        (due, changed)
+    }
+}
 pub struct Client {
+    reminders: Reminders,
+    last_push: Option<Instant>,
     pub book: budget::Book,
     auth: Value,
     detector: win::Detector,
@@ -20,6 +63,8 @@ impl Client {
         let auth = read(&dir.join("remote.json"));
         let book = budget::Book::load(dir)?;
         Ok(Self {
+            reminders: Default::default(),
+            last_push: None,
             expired: book.b[0].left() == 0,
             book,
             auth,
@@ -65,6 +110,16 @@ impl Client {
         self.book.source = self.detector.source.into();
         self.book.game = g.clone();
         if self.game != g {
+            if let Some(name) = &g {
+                if self.book.rules.phone
+                    && self
+                        .last_push
+                        .is_none_or(|last| last.elapsed().as_secs() >= 5)
+                {
+                    push::activity(env, env.t("Oyun açıldı|Game started"), name.clone());
+                    self.last_push = Some(Instant::now());
+                }
+            }
             self.start = Instant::now();
             self.game = g;
         }
@@ -72,6 +127,26 @@ impl Client {
         self.active = self.input.active() && !self.locked;
         let dt = self.tick.elapsed().as_secs_f64();
         self.tick = Instant::now();
+        let local = chrono::Local::now();
+        let wall = budget::now() + local.offset().local_minus_utc() as f64;
+        let uptime = unsafe { windows_sys::Win32::System::SystemInformation::GetTickCount64() }
+            as f64
+            / 1000.;
+        let (due, jump) =
+            self.reminders
+                .sample(self.book.rules.breaks, self.active, dt, wall, uptime);
+        if due {
+            env.notice(json!({"type":"break","text":env.t("60 dakika aktif kullanım. 5 dakika mola vermeyi hatırla.|60 minutes of activity. Consider taking a five-minute break.")}));
+        }
+        if jump && self.book.rules.clock {
+            let stamp = local.format("%Y-%m-%d %H:%M:%S").to_string();
+            self.book.clock_event = Some(stamp.clone());
+            push::activity(
+                env,
+                env.t("Bilgisayar saati değişti|Computer clock changed"),
+                stamp,
+            );
+        }
         if self.book.roll()? {
             self.warnings = [0; 2];
             self.expired = false
