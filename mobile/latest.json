@@ -1,0 +1,32 @@
+{
+  "version": "0.4.0",
+  "size": 52786633,
+  "sha256": "660baf1b577f21fcd477aabce20fb2c18fd8d9272cfa3d9c7f353873ed3f69ed",
+  "history": [
+    {
+      "version": "0.4.0",
+      "tr": "GitHub güncelleme kontrolü, yeni sürüm bildirimi, sürüm geçmişi, Android için doğrulamalı APK indirme ve iPhone için SideStore kaynağı.",
+      "en": "GitHub update checks, version alerts, release history, verified APK downloads on Android and a SideStore source on iPhone."
+    },
+    {
+      "version": "0.3.0",
+      "tr": "Haftalık program, kullanım grafikleri, süre sıfırlama, oyun ödülleri ve ayar yedekleme.",
+      "en": "Weekly schedules, reports, time resets, gaming rewards and settings backups."
+    },
+    {
+      "version": "0.2.2",
+      "tr": "Giriş ekranında sürüm bilgisi ve animasyon iyileştirmeleri.",
+      "en": "Version label on the login screen and smoother animations."
+    },
+    {
+      "version": "0.2.1",
+      "tr": "APNs kayıt hataları ve yeniden deneme.",
+      "en": "APNs registration diagnostics and retries."
+    },
+    {
+      "version": "0.2.0",
+      "tr": "Tailscale ve isteğe bağlı telefon bildirimleri.",
+      "en": "Tailscale access and optional phone notifications."
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "PC Guardian",
+  "identifier": "com.pcguardian.mobile.source",
+  "sourceURL": "https://raw.githubusercontent.com/hamzahayriburan-bit/PC-Guardian/updates/mobile/source.json",
+  "subtitle": "PC Guardian for iPhone",
+  "website": "https://github.com/hamzahayriburan-bit/PC-Guardian",
+  "iconURL": "https://raw.githubusercontent.com/hamzahayriburan-bit/PC-Guardian/updates/mobile/icon.png",
+  "tintColor": "65EDC7",
+  "apps": [
+    {
+      "name": "PC Guardian",
+      "bundleIdentifier": "com.pcguardian.guardianMobile",
+      "developerName": "Hamza Hayri",
+      "subtitle": "Windows süre yönetimi",
+      "localizedDescription": "Windows bilgisayarının günlük kullanım ve oyun sürelerini yönet. Ek süre taleplerini yanıtla, haftalık program oluştur ve kullanım geçmişini incele. Bağlantı için PC Guardian Windows istemcisi gerekir.\n\nManage Windows screen time, review requests and explore usage reports on your private network.",
+      "iconURL": "https://raw.githubusercontent.com/hamzahayriburan-bit/PC-Guardian/updates/mobile/icon.png",
+      "tintColor": "65EDC7",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "0.4.0",
+          "date": "2026-12-30T19:47:28Z",
+          "localizedDescription": "GitHub güncelleme kontrolü, yeni sürüm bildirimi, sürüm geçmişi, Android için doğrulamalı APK indirme ve iPhone için SideStore kaynağı.\n\nGitHub update checks, version alerts, release history, verified APK downloads on Android and a SideStore source on iPhone.",
+          "downloadURL": "https://github.com/hamzahayriburan-bit/PC-Guardian/releases/download/mobile-v0.4.0/PCGuardian-Mobile-0.4.0-unsigned.ipa",
+          "size": 8428537,
+          "minOSVersion": "15.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [
+          "aps-environment"
+        ],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "PC Guardian connects to the paired Windows PC to manage time limits on your local network."
+        }
+      }
+    }
+  ],
+  "news": []
+}
