@@ -266,9 +266,53 @@ fn minecraft_switches_budgets() {
 #[test]
 fn window_probe() {
     if std::env::var_os("PCG_MINECRAFT_FIXTURE").is_some() {
-        assert_eq!(
-            win::Detector::new().detect().as_deref(),
-            Some("Minecraft Java")
-        );
+        let mut d = win::Detector::new();
+        assert_eq!(d.detect().as_deref(), Some("Minecraft Java"));
+        std::thread::sleep(Duration::from_millis(2200));
+        assert_eq!(d.detect().as_deref(), Some("Minecraft Java"));
+        std::thread::sleep(Duration::from_millis(2500));
+        assert_eq!(d.detect(), None);
     }
+}
+
+#[test]
+fn next_boot_restores_daily_limits() -> Result<()> {
+    let dir = folder();
+    for (file, base) in [("usage.json", 75), ("games.json", 90)] {
+        write(
+            &dir.join(file),
+            &serde_json::to_vec(
+                &json!({"date":"2020-01-01","base":base,"used_seconds":base*60,"bonus":15,"deducted":900,"deadline":123,"requested":30}),
+            )?,
+        )?;
+    }
+    let mut x = budget::Book::load(dir.clone())?;
+    for (b, n) in x.b.iter().zip([4500, 5400]) {
+        assert_eq!(b.left(), n);
+        assert_eq!(b.history["2020-01-01"], n);
+        assert_eq!(b.requested, 0);
+        assert_eq!(b.deadline, 0.);
+    }
+    x.b[0].used_seconds = 4500.;
+    x.save(0)?;
+    assert_eq!(budget::Book::load(dir.clone())?.b[0].left(), 0);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+#[test]
+fn missing_or_zero_limits_recover() -> Result<()> {
+    let dir = folder();
+    write(
+        &dir.join("usage.json"),
+        br#"{"date":"2020-01-01","base":0}"#,
+    )?;
+    write(
+        &dir.join("games.json"),
+        &serde_json::to_vec(&json!({"date":budget::today(),"used_seconds":100}))?,
+    )?;
+    let x = budget::Book::load(dir.clone())?;
+    assert_eq!(x.b[0].left(), 10800);
+    assert_eq!(x.b[1].left(), 7100);
+    fs::remove_dir_all(dir)?;
+    Ok(())
 }

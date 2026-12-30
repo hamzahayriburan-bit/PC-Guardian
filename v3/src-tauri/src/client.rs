@@ -103,7 +103,7 @@ impl Client {
         }
         if over && b.deadline == 0. {
             b.deadline = budget::now() + if mode == 1 { 300. } else { 0. };
-            self.dirty[1] = true;
+            self.dirty[mode] = true;
             if mode == 1 {
                 env.notice(json!({"type":"grace","gaming":true,"deadline":b.deadline}));
             }

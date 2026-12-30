@@ -46,7 +46,7 @@ enum Event {
     Lan(Value, SyncSender<Value>, Instant),
     Found(Value),
     Response(u64, String, String, Result<Value>),
-    Update(Result<Option<String>>),
+    Update(Result<Option<String>>, bool),
     PushFailed,
     Wake,
     Hide,
@@ -212,7 +212,7 @@ impl Env {
         self.win.app_handle().exit(0);
         Ok(())
     }
-    fn check(&mut self) {
+    fn check(&mut self, manual: bool) {
         if self.checking || self.testing {
             return;
         }
@@ -220,7 +220,7 @@ impl Env {
         self.update = self.t("Denetleniyor…|Checking…").into();
         let tx = self.tx.clone();
         thread::spawn(move || {
-            let _ = tx.send(Event::Update(update::check()));
+            let _ = tx.send(Event::Update(update::check(), manual));
         });
     }
     fn handle(
@@ -244,7 +244,8 @@ impl Env {
             }
             "painted" => {
                 if self.testing && !std::env::args().any(|x| x == "--benchmark") {
-                    self.win.eval(include_str!("ui_test.js").replace("__VERSION__",update::VERSION))?;
+                    self.win
+                        .eval(include_str!("ui_test.js").replace("__VERSION__", update::VERSION))?;
                 }
             }
             "verified" if self.testing => self.win.app_handle().exit(0),
@@ -279,13 +280,13 @@ impl Env {
                 if d["on"] == true {
                     fs::create_dir_all(path.parent().unwrap())?;
                     write(&path, b"")?;
-                    self.check()
+                    self.check(false)
                 } else if path.exists() {
                     fs::remove_file(path)?;
                     self.update = self.t("Güncellemeler|Updates").into();
                 }
             }
-            "check" => self.check(),
+            "check" => self.check(true),
             _ => {
                 if let Some(a) = a {
                     a.action(self, d)?;
@@ -316,6 +317,8 @@ impl Env {
         let mut admin = self.admin.then(|| admin::Admin::new(&self, auto));
         let mut tick = Instant::now();
         let mut minimized = false;
+        let mut restart = None;
+        let mut announce = !self.testing && update::first_launch(self.admin);
         let mut check = tick + Duration::from_secs(3);
         loop {
             let event = rx.recv_timeout(tick.saturating_duration_since(Instant::now()));
@@ -380,7 +383,10 @@ impl Env {
                 Ok(Event::Response(id, ip, op, res)) => {
                     admin.as_mut().unwrap().response(&mut self, id, ip, op, res)
                 }
-                Ok(Event::Update(res)) => {
+                Ok(Event::Update(res, manual)) => {
+                    if matches!(&res, Ok(Some(_))) {
+                        restart = Some(manual);
+                    }
                     self.checking = false;
                     self.update = match res {
                         Ok(Some(v)) => format!("v{v} {}", self.t("hazır|ready")),
@@ -394,6 +400,22 @@ impl Env {
             };
             if let Err(e) = res {
                 self.post(json!({"toast":e.to_string()}))
+            }
+            if let Some(manual) = restart {
+                if !admin.as_ref().is_some_and(|a| a.busy) {
+                    restart = None;
+                    if manual || update::auto().exists() {
+                        let result = client
+                            .as_mut()
+                            .map(|c| c.flush())
+                            .transpose()
+                            .and_then(|_| self.exit(true));
+                        match result {
+                            Ok(())=>break,
+                            Err(e)=>self.post(json!({"toast":format!("{}: {e}",self.t("Yeniden başlatılamadı|Restart failed"))})),
+                        }
+                    }
+                }
             }
             if Instant::now() >= tick {
                 tick = Instant::now() + Duration::from_millis(500);
@@ -410,7 +432,7 @@ impl Env {
                     if Instant::now() >= check {
                         check = Instant::now() + Duration::from_secs(21600);
                         if update::auto().exists() {
-                            self.check()
+                            self.check(false)
                         }
                     }
                 }
@@ -433,6 +455,11 @@ impl Env {
                 if self.last != d {
                     self.post(d.clone());
                     self.last = d;
+                    if announce {
+                        announce = false;
+                        self.post(json!({"toast":format!("PC Guardian v{} {}",update::VERSION,self.t("güncellendi|updated"))}));
+                        let _ = write(&update::seen(self.admin), update::VERSION.as_bytes());
+                    }
                 }
             }
         }

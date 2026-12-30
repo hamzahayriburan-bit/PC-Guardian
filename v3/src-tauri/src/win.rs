@@ -133,7 +133,7 @@ pub fn wake(event: usize) -> bool {
 }
 unsafe extern "system" fn collect(h: HWND, param: LPARAM) -> i32 {
     unsafe {
-        if IsWindowVisible(h) != 0 && GetWindowTextLengthW(h) > 0 {
+        if IsWindowVisible(h) != 0 {
             let mut pid = 0;
             GetWindowThreadProcessId(h, &mut pid);
             let v = &mut *(param as *mut Vec<(u32, usize)>);
@@ -251,6 +251,7 @@ fn minecraft(exe: &str, hwnd: HWND) -> bool {
 }
 
 pub struct Detector {
+    minecraft_process: Option<Guard>,
     names: HashMap<String, String>,
     sent: HashMap<u32, usize>,
 }
@@ -265,10 +266,18 @@ impl Detector {
                 .map(|(k, v)| (k.to_lowercase(), v.as_str().unwrap().into()))
                 .collect(),
             sent: HashMap::new(),
+            minecraft_process: None,
         }
     }
-    pub fn detect(&self) -> Option<String> {
+    pub fn detect(&mut self) -> Option<String> {
         unsafe {
+            // A process handle remains tied to this JVM even if Windows reuses its PID.
+            if let Some(process) = &self.minecraft_process {
+                if WaitForSingleObject(process.0, 0) == WAIT_TIMEOUT {
+                    return Some("Minecraft Java".into());
+                }
+                self.minecraft_process = None;
+            }
             let h = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
             if h != INVALID_HANDLE_VALUE {
                 let _guard = Guard(h);
@@ -293,9 +302,18 @@ impl Detector {
                     continue;
                 };
                 if minecraft(exe, handle as HWND) {
+                    let h = OpenProcess(0x00100000 /* SYNCHRONIZE */, 0, pid);
+                    if !h.is_null() {
+                        let process = Guard(h);
+                        let mut owner = 0;
+                        GetWindowThreadProcessId(handle as HWND, &mut owner);
+                        if owner == pid && WaitForSingleObject(h, 0) == WAIT_TIMEOUT {
+                            self.minecraft_process = Some(process);
+                        }
+                    }
                     return Some("Minecraft Java".into());
                 }
-                if !java(exe) {
+                if GetWindowTextLengthW(handle as HWND) > 0 && !java(exe) {
                     if let Some(name) = library(exe) {
                         return Some(name);
                     }
@@ -309,7 +327,10 @@ impl Detector {
             self.sent.clear();
             return;
         }
-        let wins = windows();
+        let wins: Vec<_> = windows()
+            .into_iter()
+            .filter(|(_, h)| unsafe { GetWindowTextLengthW(*h as HWND) > 0 })
+            .collect();
         self.sent.retain(|p, h| wins.contains(&(*p, *h)));
         for (pid, handle) in wins {
             unsafe {

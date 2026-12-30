@@ -116,6 +116,13 @@ impl Book {
                     ..Default::default()
                 }
             };
+            // Zero cannot be set through the admin API. Repair missing or zero legacy limits.
+            if x.b[i].base == 0 {
+                x.b[i].base = [180, 120][i];
+                if x.b[i].date == today() {
+                    x.save(i)?;
+                }
+            }
             if x.b[i].requested > 0 && x.b[i].request_id.is_none() {
                 x.b[i].request_id = Some(uuid::Uuid::new_v4().simple().to_string());
             }
@@ -133,8 +140,13 @@ impl Book {
         let day = today();
         let mut changed = false;
         for i in 0..2 {
-            if self.b[i].reset(&day) {
-                self.save(i)?;
+            if self.b[i].date != day {
+                let old = self.b[i].clone();
+                self.b[i].reset(&day);
+                if let Err(e) = self.save(i) {
+                    self.b[i] = old;
+                    return Err(e);
+                }
                 changed = true;
             }
         }

@@ -45,6 +45,21 @@ fn complete(p: &Path) -> bool {
         .iter()
         .all(|x| p.join(x).is_file())
 }
+pub fn seen(admin: bool) -> PathBuf {
+    root().join(if admin {
+        "admin-version"
+    } else {
+        "client-version"
+    })
+}
+pub fn first_launch(admin: bool) -> bool {
+    let Ok(raw) = fs::read(root().join("current.json")) else {
+        return false;
+    };
+    verify(&raw).is_ok_and(|(v, _)| v == VERSION)
+        && std::env::current_exe().is_ok_and(|p| p == root().join(VERSION).join(exe(admin)))
+        && fs::read_to_string(seen(admin)).ok().as_deref() != Some(VERSION)
+}
 pub fn ready() -> Option<String> {
     let (v, _) = verify(&fs::read(root().join("current.json")).ok()?).ok()?;
     (ver(&v).ok()? > ver(VERSION).ok()? && complete(&root().join(&v))).then_some(v)

@@ -79,8 +79,8 @@ window.extras=({admin,t,insert,$,click})=>{
  if(d.settings){
  box.querySelector('h2').textContent=t('Güncellemeler','Updates');
  box.querySelector('p').textContent=t('Çalışan sürüm','Running version')+' · '+d.version+(d.pending?'  →  '+d.pending:'');
- auto.checked=d.automatic;box.querySelector('span').textContent=t('İmzalı güncellemeleri açılışta ve 6 saatte bir indir','Download signed updates at launch and every 6 hours');
- $('check').textContent=t('Şimdi denetle','Check now');$('restart').hidden=!d.pending;
+ auto.checked=d.automatic;box.querySelector('span').textContent=t('İmzalı güncellemeleri açılışta ve 6 saatte bir indir ve uygulamayı yeniden başlat','Download signed updates at launch and every 6 hours and restart the app');
+ $('check').textContent=t('Denetle ve varsa güncelleyip yeniden başlat','Check, update and restart if available');$('restart').hidden=!d.pending;
  $('restart').textContent=t('Yeniden başlat','Restart now');$('back').textContent=t('Kapat','Close');box.showModal();return true;
  }
  if(d.auth){

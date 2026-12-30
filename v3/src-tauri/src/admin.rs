@@ -7,7 +7,7 @@ pub struct Admin {
     snapshot: Value,
     events: Vec<String>,
     path: PathBuf,
-    busy: bool,
+    pub(crate) busy: bool,
     online: bool,
     connected: bool,
     resuming: bool,
